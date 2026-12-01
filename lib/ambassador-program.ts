@@ -219,7 +219,15 @@ const SPRING_BREAK_LAST_CLOSE = new Date(
   Math.max(...Object.values(SPRING_BREAK_DEPARTURES).map((d) => d.countBy.getTime())),
 );
 
-const SPRING_BREAK_GOAL = 10;
+/**
+ * Friends who count for a free trip, on spring break and every program after it
+ * (Carter, 30 November 2026: "get 10 people to sign up, and your trip is free").
+ * /ambassador states this one number for every kind of trip. Telluride's 5 stays
+ * for the ambassadors who agreed to it, until Telluride closes on December 4.
+ */
+export const FREE_TRIP_GOAL = 10;
+
+const SPRING_BREAK_GOAL = FREE_TRIP_GOAL;
 
 export const SPRING_BREAK_2027: AmbassadorProgram = {
   id: "spring-break-2027",

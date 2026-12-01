@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { MARK } from "@/components/ui/Logo";
 import { AMBASSADOR } from "@/lib/site-content";
-import { openPrograms } from "@/lib/ambassador-program";
+import { FREE_TRIP_GOAL } from "@/lib/ambassador-program";
 
 /*
  * The card for /ambassador, which travels by text message and group chat from
@@ -13,13 +13,16 @@ import { openPrograms } from "@/lib/ambassador-program";
  *
  * Like the page, the photograph takes a single flat wash of deep espresso
  * rather than a gradient, and the headline breaks where the page's does.
+ *
+ * Friends rather than the ski ridge since 30 November 2026: the program is for
+ * every trip, and a card can only show one picture, so it shows the people.
+ * Since 1 December the page's own photograph, friends on the rocks above the
+ * sea, in place of the candlelit dinner Carter found too stock.
  */
 
 export const alt = "Travel for free. Become an Outrider Ambassador.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-// Like the page: the offer drops Telluride within the hour of it closing.
-export const revalidate = 3600;
 
 const PAPER = "#F2EFEA";
 // Warm gray for the one short label, not club blue: the program runs every
@@ -27,11 +30,10 @@ const PAPER = "#F2EFEA";
 const WARM_GRAY = "#D7D2CB";
 
 export default async function AmbassadorOpengraphImage() {
-  const goals = AMBASSADOR.goals(openPrograms().map((p) => ({ name: p.nameInSentence, goal: p.goal })));
   const [medium, extrabold, photo] = await Promise.all([
     readFile(path.join(process.cwd(), "app/fonts/Figtree-Medium.ttf")),
     readFile(path.join(process.cwd(), "app/fonts/Figtree-ExtraBold.ttf")),
-    readFile(path.join(process.cwd(), "public/images/home/golden-ridge.jpg")),
+    readFile(path.join(process.cwd(), "public/images/people/friends-rocks-sea.jpg")),
   ]);
 
   return new ImageResponse(
@@ -40,10 +42,11 @@ export default async function AmbassadorOpengraphImage() {
         {/* eslint-disable-next-line @next/next/no-img-element -- Satori, not the DOM */}
         <img
           src={`data:image/jpeg;base64,${photo.toString("base64")}`}
-          // 3200x1796 at the card's width, centred on the ridge.
+          // 2400x1600 at the card's width, from just above the heads down to
+          // the knees, so the four stand above the headline.
           width={1200}
-          height={674}
-          style={{ position: "absolute", top: -22, left: 0, width: 1200, height: 674, objectFit: "cover" }}
+          height={800}
+          style={{ position: "absolute", top: -110, left: 0, width: 1200, height: 800, objectFit: "cover" }}
           alt=""
         />
         <div
@@ -97,7 +100,7 @@ export default async function AmbassadorOpengraphImage() {
             </div>
             <div style={{ display: "flex", marginTop: 30, fontSize: 30, maxWidth: 780, lineHeight: 1.3, letterSpacing: -0.3 }}>
               {/* The offer itself, the most useful thing a preview can say. */}
-              {`${AMBASSADOR.perk} ${goals}`.trim()}
+              {`${AMBASSADOR.perk(FREE_TRIP_GOAL)} ${AMBASSADOR.trips}`}
             </div>
           </div>
         </div>

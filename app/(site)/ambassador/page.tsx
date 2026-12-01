@@ -2,20 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, HeroSlideshow, Reveal, SplitHeading } from "@/components/ui";
 import { pageMetadata } from "@/lib/metadata";
-import { AMBASSADOR, type AmbassadorOffer } from "@/lib/site-content";
-// The programs' own numbers, the ones /admin/ambassadors counts with, so the
+import { AMBASSADOR } from "@/lib/site-content";
+// The number the spring break count uses, and every program's after it, so the
 // page's promise and the count can never disagree.
-import { openPrograms } from "@/lib/ambassador-program";
+import { FREE_TRIP_GOAL } from "@/lib/ambassador-program";
 import ApplicationForm from "./ApplicationForm";
-
-// Built ahead and refreshed hourly, so the offer drops Telluride within the hour
-// of it closing with no deploy.
-export const revalidate = 3600;
-
-/** The programs still selling, as the copy states them. */
-function offers(): AmbassadorOffer[] {
-  return openPrograms().map((p) => ({ name: p.nameInSentence, goal: p.goal }));
-}
 
 export function generateMetadata(): Metadata {
   return pageMetadata({
@@ -23,7 +14,7 @@ export function generateMetadata(): Metadata {
     // The whole tab title as given; the template would make it "... | Outrider".
     absoluteTitle: true,
     path: "/ambassador",
-    description: `Travel for free. ${AMBASSADOR.perk} ${AMBASSADOR.goals(offers())} ${AMBASSADOR.subhead} Limited spots per campus.`.replace(/ +/g, " "),
+    description: `Travel for free. ${AMBASSADOR.perk(FREE_TRIP_GOAL)} ${AMBASSADOR.trips} ${AMBASSADOR.subhead} Limited spots per campus.`,
     // The share card is ./opengraph-image.tsx: the hero photograph and the
     // headline, because this link travels by text message.
     ownImage: true,
@@ -71,6 +62,12 @@ export function generateMetadata(): Metadata {
  * Both programs from 3 November 2026 (lib/site-content.ts, AMBASSADOR). The form
  * is exactly as it was: the same fields, the same action, one program of
  * applicants whichever trips are selling.
+ *
+ * Every kind of trip from 30 November 2026 (Carter: "it's really just
+ * ambassadors in general... it's not just for ski trips or spring break"). One
+ * number, FREE_TRIP_GOAL, in place of each program's, and friends on the masthead
+ * in place of the ski ridge (at the sea since 1 December). The form is
+ * unchanged again.
  */
 
 const HEADING =
@@ -87,7 +84,7 @@ const GRID = "grid gap-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] md:gap-16
 const BLOCK = "scheme-stone scheme-paint p-6 sm:p-9 lg:p-12";
 
 export default function AmbassadorPage() {
-  const selling = offers();
+  const goal = FREE_TRIP_GOAL;
   return (
     <>
       <section
@@ -96,21 +93,29 @@ export default function AmbassadorPage() {
       >
         <div className="absolute inset-0 -z-10">
           <HeroSlideshow
+            // Friends on the rocks above the sea since 1 December 2026, from
+            // the beach photographs Carter sent: the candlelit dinner that
+            // came first "looks super stock". This one is film, candid, and
+            // has no drinks in it, and its water is dark where the nav sits.
+            // The brighter frames he sent (the four on the rock, the sunset
+            // picnic, the beach games) put bright sea or sky behind the nav,
+            // and a heavier wash would only grey them out. On a phone it
+            // crops to the three on the right.
             slides={[
               {
-                src: "/images/home/golden-ridge.jpg",
-                alt: "Low sun on frosted pines and a ridge of ski runs, storm clouds over the San Juans.",
-                position: "35% 50%",
-                mobilePosition: "30% 50%",
+                src: "/images/people/friends-rocks-sea.jpg",
+                alt: "Four friends in swim trunks on the rocks above the sea.",
+                position: "50% 60%",
+                mobilePosition: "84% 50%",
               },
             ]}
           />
         </div>
         {/* One flat wash over the whole picture instead of the usual fades.
-            Measured against the photograph's own pixels at 375 and 1024
-            wide: the headline averages 6.3:1 behind its worst letter, and
-            the nav's small labels 5.5:1 (golden ridge's sky is darker than
-            the alpenglow shot's, which needed twice the wash for the nav). */}
+            Measured against the rocks photograph's own pixels on 1 December
+            2026: at 375 wide the headline's worst letter is 3.5:1 (median
+            5.5:1) and the nav 9.9:1; at 1440, 3.7:1 (median 7.1:1) and 9.6:1.
+            The sea behind the nav is what makes that last number. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[rgb(42_35_32_/_0.35)]" />
         <div className="shell pb-8 pt-36 md:pb-14">
           <SplitHeading
@@ -131,13 +136,11 @@ export default function AmbassadorPage() {
           <section className="shell flex flex-col gap-7 pb-20 pt-8 md:flex-row md:items-end md:justify-between md:gap-16 md:pb-28 md:pt-12">
             <div>
               <p className="m-0 max-w-[15ch] text-balance font-display text-display-m font-extrabold uppercase leading-[1.02] tracking-display text-[--text]">
-                {AMBASSADOR.perk}
+                {AMBASSADOR.perk(goal)}
               </p>
-              {selling.length > 0 && (
-                <p className="m-0 mt-4 max-w-[34ch] font-body text-lede leading-snug text-[--text]">
-                  {AMBASSADOR.goals(selling)}
-                </p>
-              )}
+              <p className="m-0 mt-4 max-w-[34ch] text-pretty font-body text-lede leading-snug text-[--text]">
+                {AMBASSADOR.trips}
+              </p>
               <p className="m-0 mt-4 max-w-[34ch] font-body text-lede leading-snug text-[--text-secondary]">
                 {AMBASSADOR.subhead}
               </p>
@@ -173,7 +176,7 @@ export default function AmbassadorPage() {
                       and the order here is the point. The digits are drawn
                       for the eye; the list itself says first, second, third. */}
                   <ol role="list" className="m-0 flex list-none flex-col gap-8 p-0 lg:gap-10">
-                    {AMBASSADOR.steps(selling).map((step, i) => (
+                    {AMBASSADOR.steps(goal).map((step, i) => (
                       <li key={step.title} className="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-4 sm:grid-cols-[3rem_minmax(0,1fr)] sm:gap-5">
                         <span
                           aria-hidden="true"
@@ -202,11 +205,12 @@ export default function AmbassadorPage() {
               </h2>
               <Reveal delay={80}>
                 <div className={BLOCK}>
-                  {/* Two across only where the block is wide enough for
-                      "A direct line to the founders" in a half: the full
-                      shell from sm, the right column again from lg. */}
+                  {/* Two across only where the block is wide enough for a
+                      label in a half: the full shell from sm, the right
+                      column again from lg. Seven items since 1 December
+                      2026 (the career side), so the last one sits alone. */}
                   <ul className="m-0 grid list-none gap-8 p-0 sm:grid-cols-2 sm:gap-x-10 md:grid-cols-1 lg:grid-cols-2 lg:gap-y-10">
-                    {AMBASSADOR.get.map((item) => (
+                    {AMBASSADOR.get(goal).map((item) => (
                       <li key={item.label}>
                         {/* The book's HEADLINE at label size: Extrabold
                             capitals, so each benefit reads as a headline,

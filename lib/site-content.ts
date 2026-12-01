@@ -453,8 +453,9 @@ export const SPRING_BREAK = {
   // In writing from Hildebranda Richards, 4 November 2026. The Terms set 18 to book.
   age: "You have to be 18 to book, and 18-year-olds check in on their own.",
   // Beside Reserve in the orange panel (Carter, 10 November 2026), where people
-  // decide; the boxes themselves sit open at checkout on spring break.
-  codesLine: "Have a discount or ambassador code? Enter it at checkout.",
+  // decide; the boxes themselves sit open at checkout on spring break. No
+  // "discount": spring break takes none, and an ambassador's code only tracks.
+  codesLine: "Have an ambassador code? Enter it at checkout.",
   // A week at its cap (the package's capacity in /admin/trips): its tile and its
   // row say this and lead to the list form, in place of Reserve.
   weekFull: "Week full \u2014 join the waitlist",
@@ -489,52 +490,58 @@ export const SPRING_BREAK = {
  * the terms (the held spot, what happens short of the goal) are still for
  * once someone is selected.
  *
- * Two programs from 3 November 2026 (Telluride's 5, spring break's 10), so a
- * single number no longer states the offer. The page reads the programs still
- * selling (openPrograms) and hands them in as `offers`, so after Telluride
- * closes it says spring break alone. No dates here:
- * spring break's closes are placeholders, and "before their week closes" stays
- * true on every program. A free trip takes hitting a goal, and rewards are for
- * friends who book, never "every friend" (Carter, 26 October 2026).
+ * Two programs from 3 November 2026 (Telluride's 5, spring break's 10). A free
+ * trip takes hitting a goal, and rewards are for friends who book, never "every
+ * friend" (Carter, 26 October 2026).
+ *
+ * Every trip from 30 November 2026 (Carter: "it's really just ambassadors in
+ * general: get 10 people to sign up, and your trip is free. Lead groups from your
+ * campus, get free travel, exclusive perks, travel in luxury"). One number for
+ * every trip, FREE_TRIP_GOAL in lib/ambassador-program.ts, passed in by the page
+ * because this file stays client-safe (app/team imports it). "Sign up" is said
+ * the way the program counts it: friends who book the same trip and pay in full
+ * before it closes, since a friend counts toward the trip they book and never
+ * two (the ambassador agreement). The perks are the portal's own (PERKS), so
+ * nothing there is promised that the dashboard does not give; the career items
+ * beside them (1 December 2026) are Carter's own words for the program. No
+ * dates: closes move, and "before it closes" stays true.
  * ------------------------------------------------------------------------- */
-/** A program still selling, as /ambassador states it: "spring break", 10. */
-export type AmbassadorOffer = { name: string; goal: number };
-
-/** "5 friends for Telluride. 10 friends for spring break." Empty once nothing is selling. */
-function ambassadorGoals(offers: readonly AmbassadorOffer[]): string {
-  return offers.map((o) => `${o.goal} friends for ${o.name}.`).join(" ");
-}
-
 export const AMBASSADOR = {
   headline: "Travel for free",
-  // The offer in one line, right under the headline, with the numbers under it.
-  perk: "Hit your goal. Your trip is free.",
-  goals: ambassadorGoals,
+  // The offer in one line, right under the headline.
+  perk: (goal: number) => `Bring ${goal} friends. Your trip is free.`,
+  // Under it: every kind of trip, so nobody reads this as a ski program.
+  trips: "Ski trips, spring break and every trip we add.",
   subhead: "Outrider is selecting a small team of Campus Leads and Ambassadors.",
   apply: "Apply",
   // What to do, in order: a real sequence, so it is numbered.
   stepsTitle: "How it works",
-  steps: (offers: readonly AmbassadorOffer[]) => [
+  steps: (goal: number) => [
     { title: "Apply", line: "It takes two minutes, right here." },
-    { title: "Get your link", line: "If you’re selected, you get your own link to share." },
+    { title: "Get your link", line: "If you’re selected, you get your own link and code to share." },
     {
-      title: "Hit your goal",
-      line:
-        offers.length > 0
-          ? `${ambassadorGoals(offers)} They book through your link and pay in full before their week closes, and that trip is free.`
-          : "Friends book through your link and pay in full before their week closes. Hit your goal and your trip is free.",
+      title: `Bring ${goal} friends`,
+      line: `${goal} friends book the same trip with your link or code and pay in full before it closes. Your spot on that trip is free.`,
     },
   ],
   getTitle: "What you get",
-  // Labels are set as capitals headings (26 Oct 2026 polish), so they carry
-  // no full stop; the lines under them are sentences and keep theirs. "Rewards
-  // for friends who book" went on 27 October 2026: the program as built pays
-  // in the free trip, so the list says exactly that.
-  get: [
-    { label: "A free trip", line: "Hit your goal and your trip is on us." },
-    { label: "Your own link", line: "Friends who book through it count toward your goal." },
-    { label: "First access", line: "Every trip opens to you before anyone else." },
-    { label: "A direct line to the founders", line: "Your input shapes where we go next." },
+  // Labels are set as capitals headings (26 Oct 2026 polish), so they carry no
+  // full stop; the lines under them are sentences and keep theirs. Carter's four,
+  // 30 November 2026: free travel, leading your campus, exclusive perks, luxury.
+  // Then his career side, 1 December 2026: "ownership of your campus, getting
+  // real sales training, real resume building, and one-on-one time with the
+  // founders". Those are his promises for the program, not the portal's PERKS,
+  // and the founders have their own item now, so perks no longer repeat them.
+  get: (goal: number) => [
+    { label: "Free travel", line: `Your spot is on us once ${goal} friends book your trip.` },
+    { label: "Own your campus", line: "Outrider at your school is yours to build. You put the group together and lead it." },
+    { label: "Sales training", line: "Real training in how to pitch, follow up and close a sale." },
+    { label: "Resume building", line: "Sales and leadership experience to put on your resume." },
+    { label: "Time with the founders", line: "One\u2011on\u2011one time with the people who started Outrider. Ask them anything." },
+    { label: "Exclusive perks", line: "Outrider merch, offers only ambassadors get and first access to every new trip." },
+    // Non-breaking hyphens (U+2011, the same glyph in Figtree), so a phone never
+    // leaves "All-" at the end of one line and "inclusive" on the next.
+    { label: "Travel in luxury", line: "Ski\u2011in, ski\u2011out in Telluride. All\u2011inclusive on the beach in Punta Cana." },
   ],
   getNote: "Full details are shared once you’re selected.",
   whoTitle: "Who we’re looking for",
@@ -730,6 +737,13 @@ export const VALUE_PROPS = [
  * break alike, naming the trip wherever a detail belongs to one of them.
  * Optional add-ons at Zemi Miches are why it reads "have to book". "We stayed at
  * the hotel" went for the reason given at VALUE_PROPS.
+ *
+ * Two beach photographs from Carter's set since 1 December 2026 ("spice it
+ * up"), in place of the chairlift at dusk and Gorrono Ranch, both still shown
+ * elsewhere (/destinations, /telluride): friends at sunset for "small", and a
+ * friend goofing off in the sand for the week off. Neither is Zemi Miches, so
+ * both sit on reasons that are true of every trip. Cropped to the tile's 4:3
+ * in the files, since a tile has no focal point of its own.
  * ------------------------------------------------------------------------- */
 export const ABOUT_DIFFERENCES: { title: string; body: string; image: { src: string; alt: string } }[] = [
   {
@@ -752,8 +766,8 @@ export const ABOUT_DIFFERENCES: { title: string; body: string; image: { src: str
     title: "Small on purpose",
     body: "Every trip is capped before it goes on sale, so it never turns into a crowd. Anyone from any school can come, and by day two you know everybody.",
     image: {
-      src: "/images/people/chairlift-dusk.jpg",
-      alt: "Three snowboarders riding a chairlift up a darkening run at dusk, snowy pines on either side.",
+      src: "/images/people/friends-beach-sunset.jpg",
+      alt: "Four friends on blankets on the sand at sunset, the sun going down over the water behind them.",
     },
   },
   {
@@ -768,8 +782,8 @@ export const ABOUT_DIFFERENCES: { title: string; body: string; image: { src: str
     title: "Our team, all week",
     body: "We're on site with you the whole trip. Everyone pays their own way, so nobody fronts the money, and the friend who planned it finally gets a week off.",
     image: {
-      src: "/images/telluride/gorrono-deck.jpg",
-      alt: "Gorrono Ranch's old timber barns mid-mountain, skiers in Adirondack chairs on the snow out front and the San Juans behind.",
+      src: "/images/people/friends-beach-games.jpg",
+      alt: "A friend flat on his back in the sand, laughing with his legs in the air, while others play a roundnet game behind him.",
     },
   },
 ];

@@ -96,6 +96,17 @@ const HERO_SLIDES = [
     // The three skiers sit left of centre; a phone's tall frame keeps them.
     mobilePosition: "35% 55%",
   },
+  // Friends at the sea since 1 December 2026, from the beach photographs Carter
+  // sent "to spice it up": two of each kind of trip now, and the last frame is
+  // people rather than a place. Not Zemi Miches, so it says nothing of the hotel.
+  // The dark rock at the foot is where the headline sits. Measured at 375 and
+  // 1440 under the washes below: the nav 5.5:1 or better, the headline 5.4:1.
+  {
+    src: "/images/people/friends-rock-sea-dog.jpg",
+    alt: "Four friends in swimsuits sitting on a big rock above the sea, a white dog between them.",
+    position: "50% 62%",
+    mobilePosition: "52% 50%",
+  },
 ];
 
 const LINK =
@@ -330,23 +341,25 @@ export default async function HomePage() {
         </section>
 
         {/* ---- the close ----------------------------------------------------------
-            Was the valley at dusk under "Four nights in Telluride". Friends at a
-            table is true of either trip. It is built here rather than on
-            VideoBand: that band's navy fade is cut for a night sky and turned
-            this warm photograph to mud, so this one fades up from the foot in
-            espresso, as the masthead does, and holds still. */}
+            Was the valley at dusk under "Four nights in Telluride", then friends
+            at a candlelit table, which Carter found "super stock" (1 December
+            2026). Now two friends on the sand watching the waves, a film
+            photograph from his beach set. It is built here rather than on
+            VideoBand: that band's navy fade is cut for a night sky and turns
+            a warm photograph to mud, so this one fades up from the foot in
+            espresso, as the masthead does, and holds still. On a phone the crop
+            moves left, to the friend nearest the words. */}
         <section
           className="scheme-espresso relative isolate flex min-h-[72svh] flex-col justify-end overflow-hidden bg-[--color-espresso-deep] md:min-h-[86svh]"
           aria-labelledby="close-heading"
         >
           <Image
-            src="/images/people/friends-candlelit-dinner.jpg"
-            alt="A group of friends in hoodies sharing dinner at a long candlelit table in a timber dining room."
+            src="/images/people/friends-beach-gulls.jpg"
+            alt="Two friends sitting on the sand watching the waves, gulls flying low over the water."
             fill
             sizes="100vw"
             quality={85}
-            className="-z-10 object-cover"
-            style={{ objectPosition: "50% 80%" }}
+            className="-z-10 object-cover object-[40%_70%] md:object-[50%_70%]"
           />
           <div
             aria-hidden="true"

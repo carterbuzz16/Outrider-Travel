@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   PROGRAMS,
+  FREE_TRIP_GOAL,
   SPRING_BREAK_2027,
   TELLURIDE_2026,
   defaultPortalProgram,
@@ -73,18 +74,30 @@ test("what is still selling, for the public page, drops Telluride after it close
   assert.equal(programClosed(TELLURIDE_2026, new Date("2026-12-06T12:00:00Z")), true);
 });
 
-test("/ambassador states both goals while both sell and only spring break after, and no reward for 'every friend'", () => {
-  const both = [
-    { name: "Telluride", goal: 5 },
-    { name: "spring break", goal: 10 },
-  ];
-  assert.equal(AMBASSADOR.goals(both), "5 friends for Telluride. 10 friends for spring break.");
-  assert.equal(AMBASSADOR.goals([both[1]]), "10 friends for spring break.");
-  assert.equal(AMBASSADOR.goals([]), "");
-  const after = JSON.stringify([AMBASSADOR.perk, AMBASSADOR.goals([both[1]]), AMBASSADOR.steps([both[1]]), AMBASSADOR.get]);
-  assert.doesNotMatch(after, /Telluride|December|January|every friend/i);
-  assert.doesNotMatch(JSON.stringify(AMBASSADOR.steps(both)), /every friend/i);
-  assert.doesNotMatch(JSON.stringify(AMBASSADOR.steps([])), /Telluride/);
+test("/ambassador states one goal for every kind of trip, the one spring break counts with, and no reward for 'every friend'", () => {
+  // Carter, 30 November 2026: "get 10 people to sign up, and your trip is free".
+  assert.equal(FREE_TRIP_GOAL, 10);
+  assert.equal(SPRING_BREAK_2027.goal, FREE_TRIP_GOAL);
+  assert.equal(AMBASSADOR.perk(FREE_TRIP_GOAL), "Bring 10 friends. Your trip is free.");
+  const words = JSON.stringify([
+    AMBASSADOR.perk(FREE_TRIP_GOAL),
+    AMBASSADOR.trips,
+    AMBASSADOR.steps(FREE_TRIP_GOAL),
+    AMBASSADOR.get(FREE_TRIP_GOAL),
+  ]);
+  // Both kinds of trip, so the page never reads as ski only.
+  assert.match(words, /ski/i);
+  assert.match(words, /spring break/i);
+  // No second number, no dates that move, and no reward for "every friend".
+  assert.doesNotMatch(words, /\b5 friends|December|January|every friend/i);
+  // Paid in full is part of the rule, said where the steps say what to do.
+  assert.match(JSON.stringify(AMBASSADOR.steps(FREE_TRIP_GOAL)), /pay in full/);
+  // Carter's career side, 1 December 2026: the campus is theirs, sales
+  // training, the resume, and one-on-one time with the founders.
+  const get = JSON.stringify(AMBASSADOR.get(FREE_TRIP_GOAL));
+  for (const promise of [/own your campus/i, /sales training/i, /resume/i, /one.on.one/i, /founders/i]) {
+    assert.match(get, promise);
+  }
 });
 
 test("a spring break link goes to /spring-break, and the path always names its program", () => {
@@ -118,9 +131,10 @@ test("the copy keeps the house rules", () => {
     SPRING_BREAK_2027.freeTrip.earned,
     AMBASSADOR_PORTAL.scripts[SPRING_BREAK_2027.id],
     AMBASSADOR_PORTAL.faq("the end of a day", 10, false),
-    AMBASSADOR.perk,
-    AMBASSADOR.get,
-    AMBASSADOR.steps([{ name: "spring break", goal: 10 }]),
+    AMBASSADOR.perk(FREE_TRIP_GOAL),
+    AMBASSADOR.trips,
+    AMBASSADOR.get(FREE_TRIP_GOAL),
+    AMBASSADOR.steps(FREE_TRIP_GOAL),
   ]);
   assert.doesNotMatch(copy, banned);
 });
