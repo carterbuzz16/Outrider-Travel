@@ -74,6 +74,25 @@ export function isSpringBreakPath(pathname: string): boolean {
 }
 
 /**
+ * The pages where an ambassador's link is credited for any of their codes, not
+ * only a $0 one: spring break, which takes no discounts (above), and the custom
+ * trip pages (1 December 2026), /plan and /ideas, where a request takes no code
+ * at all and the ambassador who sent it is simply recorded on it
+ * (app/(site)/plan/actions.ts). Telluride's pages are not among them, so its
+ * links work exactly as before. A $400 code's cookie set here is harmless at a
+ * Telluride checkout: lookupReferral reads it as no referral and fills nothing.
+ */
+export function creditsAnyAmbassadorCode(pathname: string): boolean {
+  return (
+    isSpringBreakPath(pathname) ||
+    pathname === "/plan" ||
+    pathname.startsWith("/plan/") ||
+    pathname === "/ideas" ||
+    pathname.startsWith("/ideas/")
+  );
+}
+
+/**
  * How the code on a booking got there, for discount_redemptions.source: "link"
  * only when checkout's box says it was filled from a ?ref= link AND this
  * browser's cookie holds that same code; anything else was typed. So a code

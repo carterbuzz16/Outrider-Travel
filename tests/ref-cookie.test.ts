@@ -111,6 +111,25 @@ test("on spring break a money-off ambassador code is credited by its link; elsew
   }
 });
 
+test("on the custom trip pages a money-off ambassador code is credited too", async () => {
+  // /plan and /ideas take no code at all (1 December 2026): the ambassador who
+  // sent a request is recorded on it, whatever their code takes off elsewhere.
+  fake.codes = { DUNKLE: { ...live, amount: 400 }, STEIN: live };
+  fake.limited = false;
+  for (const path of ["/plan?ref=dunkle", "/plan/sorority-trips?ref=dunkle", "/ideas?ref=dunkle", "/ideas/napa-valley-weekend?ref=dunkle"]) {
+    const res = await middleware(request(path));
+    assert.match(res.headers.get("set-cookie") ?? "", /outrider_ref=DUNKLE/, path);
+  }
+  // Look-alike paths are not custom trip pages, and Telluride is untouched.
+  for (const path of ["/planner?ref=dunkle", "/ideasx?ref=dunkle", "/telluride?ref=dunkle"]) {
+    const res = await middleware(request(path));
+    assert.equal(res.headers.get("set-cookie")?.includes("outrider_ref") ?? false, false, path);
+  }
+  // A $0 code still counts everywhere, as before.
+  const plain = await middleware(request("/plan?ref=stein"));
+  assert.match(plain.headers.get("set-cookie") ?? "", /outrider_ref=STEIN/);
+});
+
 test("normalizing and liveness", () => {
   assert.equal(normalizeReferralCode(" Stein "), "STEIN");
   assert.equal(normalizeReferralCode("../"), null);

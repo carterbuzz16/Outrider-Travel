@@ -5,7 +5,7 @@ import {
   REFERRAL_COOKIE_OPTIONS,
   isLiveAmbassadorCode,
   isLiveAttributionCode,
-  isSpringBreakPath,
+  creditsAnyAmbassadorCode,
   normalizeReferralCode,
 } from "@/lib/referral-cookie";
 import { ipFromHeaders } from "@/lib/ip";
@@ -70,10 +70,10 @@ const REF_WINDOW_SECONDS = 10 * 60;
  * wait, and a refused one throws the answer away. It fails open: a database
  * fault there must not stop real referrals being credited.
  *
- * `anyAmount` is the spring break page (isSpringBreakPath): spring break takes
- * no discounts, so there a money-off ambassador code (the $400 ones) is a
- * credit like any other, and its link has to count. Elsewhere only a $0 code
- * sets the cookie, as before.
+ * `anyAmount` is the spring break page and the custom trip pages
+ * (creditsAnyAmbassadorCode): none of them takes a discount, so there a
+ * money-off ambassador code (the $400 ones) is a credit like any other, and
+ * its link has to count. Elsewhere only a $0 code sets the cookie, as before.
  */
 async function liveReferral(raw: string | null, ip: string, anyAmount: boolean): Promise<string | null> {
   const code = normalizeReferralCode(raw);
@@ -115,7 +115,7 @@ export async function middleware(request: NextRequest) {
   const referral =
     ref === null
       ? null
-      : await liveReferral(ref, ipFromHeaders(request.headers), isSpringBreakPath(request.nextUrl.pathname));
+      : await liveReferral(ref, ipFromHeaders(request.headers), creditsAnyAmbassadorCode(request.nextUrl.pathname));
   if (referral) request.cookies.set(REFERRAL_COOKIE, referral);
 
   const response = await route(request);
