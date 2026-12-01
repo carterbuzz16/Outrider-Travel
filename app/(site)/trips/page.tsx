@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { pageMetadata } from "@/lib/metadata";
-import { Button, Logo, Reveal, TripCard, WaitlistCTA, type Trip } from "@/components/ui";
+import { BreadcrumbSchema, Button, Logo, Reveal, type Trip, TripCard, WaitlistCTA } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { SPRING_BREAK_WEEKS } from "@/lib/site-content";
 import { BOOKINGS_OPEN, COMING_SOON_NOTE, TRIP_DETAILS_OPEN } from "@/lib/booking-window";
 import { SKI, SPRING_BREAK_LINE, tripsOnLine, type TripLine } from "@/lib/trip-lines";
 import { formatDateRange, formatPrice, getPublishedTrips, nightCount, tripPath, type PublicTrip } from "@/lib/trips";
 
 export const metadata: Metadata = pageMetadata({
-  title: "All trips and dates",
+  title: "Club trips and dates",
   path: "/trips",
   description:
-    "Every Outrider trip for college students, with dates: ski weeks in Telluride and spring break in Punta Cana. Small groups, one hotel, planned before you land.",
+    "Outrider's own club trips for college students, with dates: a ski week in Telluride and spring break in Punta Cana. Small groups, one hotel, planned before you land.",
 });
 
 export const revalidate = 300;
@@ -63,12 +65,23 @@ export default async function TripsPage() {
 
   return (
     <main className="scheme-light scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Club trips", path: "/trips" }]} />
       <header className="shell pb-14 pt-32 md:pb-20 md:pt-40">
         <div>
+          {/* "Club trips" since 1 December 2026, when custom trips joined them:
+              these are Outrider's own weeks, and /plan is the rest. */}
+          <p className="t-rule-label m-0">Club trips</p>
           <h1 className="t-display mt-6 max-w-[14ch] text-[--text]">Where we&rsquo;re going</h1>
           <p className="t-lede mt-8 max-w-measure">
             Ski in Telluride, spring break in Punta Cana. One hotel for the whole
             group, and our team there the whole trip.
+          </p>
+          <p className="t-lede mt-4 max-w-measure text-[--text-secondary]">
+            Want a trip built for your own group instead?{" "}
+            <Link href="/plan" className="text-[--text] underline decoration-1 underline-offset-4 hover:text-[--accent]">
+              Plan your trip
+            </Link>
+            .
           </p>
         </div>
       </header>

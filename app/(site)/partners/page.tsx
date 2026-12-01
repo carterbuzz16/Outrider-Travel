@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Button, CampusMarquee, Logo, Reveal } from "@/components/ui";
+import { BreadcrumbSchema, Button, CampusMarquee, Logo, Reveal } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { pageMetadata } from "@/lib/metadata";
 import { PARTNERS, TRIP_SPONSORS } from "@/lib/site-content";
 import { SKI, SPRING_BREAK_LINE, type TripLine } from "@/lib/trip-lines";
@@ -47,6 +48,7 @@ const CLUBS: { line: TripLine; scheme: string; image: { src: string; alt: string
 export default function PartnersPage() {
   return (
     <main className="scheme-light scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Partners", path: "/partners" }]} />
       <header className="shell pb-14 pt-32 md:pb-20 md:pt-40">
         <p className="t-label text-[--text-secondary]">{PARTNERS.label}</p>
         <h1 className="t-display mt-6 max-w-[14ch] text-[--text]">{PARTNERS.headline}</h1>

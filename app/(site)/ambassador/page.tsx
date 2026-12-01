@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Button, HeroSlideshow, Reveal, SplitHeading } from "@/components/ui";
+import { BreadcrumbSchema, Button, HeroSlideshow, Reveal, SplitHeading } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { pageMetadata } from "@/lib/metadata";
 import { AMBASSADOR } from "@/lib/site-content";
 // The number the spring break count uses, and every program's after it, so the
@@ -130,6 +131,7 @@ export default function AmbassadorPage() {
       </section>
 
       <main>
+        <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Become an ambassador", path: "/ambassador" }]} />
         <div className="scheme-light scheme-paint">
           {/* The offer, then the ask. Above the fold on a phone, so plain
               rather than in a Reveal. */}

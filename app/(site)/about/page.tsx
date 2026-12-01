@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { Button, ComparisonTable, HeroSlideshow, Plate, Reveal } from "@/components/ui";
+import { BreadcrumbSchema, Button, ComparisonTable, HeroSlideshow, Plate, Reveal } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import SectionNav, { type SectionLink } from "@/components/SectionNav";
 import { pageMetadata } from "@/lib/metadata";
 import { ABOUT_DIFFERENCES, FOUNDER, ORIGIN, PARTNER } from "@/lib/site-content";
@@ -55,6 +56,7 @@ export default function AboutPage() {
 
   return (
     <main className="scheme-light scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "About", path: "/about" }]} />
       {/* ---- masthead -------------------------------------------------------
           Full-resolution photographs of both places, easing slowly closer
           (HeroSlideshow). They replaced a 1600-wide video clip that Carter

@@ -1,30 +1,19 @@
 import type { MetadataRoute } from "next";
 import { getAppUrl } from "@/lib/site-url";
+import { AI_AGENTS, PRIVATE_PATHS } from "@/lib/crawlers";
 
 /*
- * Everything a signed-in person sees is disallowed. Not because it is secret
- * (it is all behind auth anyway) but because a crawler following those URLs
- * only ever reaches a login redirect, which wastes crawl budget and can get the
- * login page itself indexed in place of the real content.
+ * Two groups with the same rules: the AI search and answer engines by name,
+ * and everyone else. Why both, and the sources for every name, are in
+ * lib/crawlers.ts.
  */
+
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: [
-        "/admin",
-        "/bookings",
-        "/auth",
-        "/login",
-        "/signup",
-        "/forgot-password",
-        "/reset-password",
-        "/style",
-        "/api",
-        "/ambassador/dashboard",
-      ],
-    },
+    rules: [
+      { userAgent: AI_AGENTS, allow: "/", disallow: PRIVATE_PATHS },
+      { userAgent: "*", allow: "/", disallow: PRIVATE_PATHS },
+    ],
     sitemap: `${getAppUrl()}/sitemap.xml`,
   };
 }

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import Image from "next/image";
 import SectionNav from "@/components/SectionNav";
-import { Button, Gallery, Reveal, WaitlistCTA } from "@/components/ui";
+import { BreadcrumbSchema, Button, Gallery, Reveal, WaitlistCTA } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { SPRING_BREAK, SPRING_BREAK_WHEN, TELLURIDE_FACTS } from "@/lib/site-content";
 
 export const metadata: Metadata = pageMetadata({
@@ -68,6 +69,7 @@ function FactRow({ facts }: { facts: { value: string; label: string; note: strin
 export default function DestinationsPage() {
   return (
     <main className="scheme-light scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Destinations", path: "/destinations" }]} />
       <header className="shell pb-14 pt-32 md:pb-20 md:pt-40">
         <h1 className="t-display mt-6 max-w-[14ch] text-[--text]">Places worth the flight</h1>
         <p className="t-lede mt-8 max-w-measure">

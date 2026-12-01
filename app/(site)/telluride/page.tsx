@@ -3,7 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Badge,
+  BreadcrumbSchema,
   Button,
+  ClubTripSchema,
   Gallery,
   HeroVideo,
   Logo,
@@ -23,6 +25,8 @@ import TripEvents from "@/components/TripEvents";
 import { CreditLine, WelcomeCreditProvider } from "@/components/WelcomeCredit";
 import MobileReserveBar from "@/app/(site)/trips/[id]/MobileReserveBar";
 import { pageMetadata } from "@/lib/metadata";
+import { getAppUrl } from "@/lib/site-url";
+import { SKI } from "@/lib/trip-lines";
 import {
   BOOKINGS_OPEN,
   COMING_SOON_LABEL,
@@ -327,6 +331,20 @@ export default async function TelluridePage() {
 
   const page = (
     <main className="scheme-light scheme-paint">
+      {/* For search and AI answers (1 December 2026): the open departures as
+          TouristTrip offers from the same trips this page shows, and where the
+          page sits. Markup only; nothing on the page changes. */}
+      <ClubTripSchema
+        siteUrl={getAppUrl()}
+        path={SKI.path}
+        name={SKI.club}
+        place="Telluride, Colorado"
+        image="/images/home/alpenglow-peaks.jpg"
+        description="Four nights ski-in, ski-out at The Peaks in Telluride, Colorado, for college students, with lift tickets, rentals and private rides from Montrose."
+        offerNote="Per person, from the lowest-priced room"
+        departures={openTrips.map((trip) => ({ startDate: trip.startDate, endDate: trip.endDate, priceFrom: trip.priceFrom, bookable }))}
+      />
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Telluride", path: SKI.path }]} />
       {/* ---- masthead -------------------------------------------------------
           Rebuilt 1 October 2026. Carter found the page plain, with no
           character, and wanted it to move and feel exclusive the way Palm Tree

@@ -1,7 +1,20 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Button, CampusMarquee, HeroVideo, Logo, Reveal, RoomPanel, RoomPhotosButton, VideoBand, WaitlistCTA } from "@/components/ui";
+import {
+  BreadcrumbSchema,
+  Button,
+  CampusMarquee,
+  ClubTripSchema,
+  HeroVideo,
+  Logo,
+  Reveal,
+  RoomPanel,
+  RoomPhotosButton,
+  VideoBand,
+  WaitlistCTA,
+} from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import MobileReserveBar from "@/app/(site)/trips/[id]/MobileReserveBar";
 import { formatAmount } from "@/lib/balance";
 import { BOOKINGS_OPEN } from "@/lib/booking-window";
@@ -416,6 +429,25 @@ export default async function SpringBreakPage() {
 
   const page = (
     <main className="scheme-espresso scheme-paint">
+      {/* For search and AI answers (1 December 2026): the open weeks as
+          TouristTrip offers, all-inclusive beside the price as everywhere
+          else, and where the page sits. Never for a preview's sample trips.
+          Markup only; nothing on the page changes. */}
+      <ClubTripSchema
+        siteUrl={getAppUrl()}
+        path={SPRING_BREAK_LINE.path}
+        name={SPRING_BREAK_LINE.club}
+        place="Zemi Miches, Miches, Dominican Republic"
+        image="/images/spring/zemi-aerial.jpg"
+        description="An all-inclusive spring break for college students: four nights at Zemi Miches, an hour and a half up the coast from Punta Cana, with airport transfers both ways."
+        offerNote="All-inclusive, per person"
+        departures={
+          preview
+            ? []
+            : openTrips.map((trip) => ({ startDate: trip.startDate, endDate: trip.endDate, priceFrom: trip.priceFrom, bookable }))
+        }
+      />
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Spring break", path: SPRING_BREAK_LINE.path }]} />
       {/* ---- masthead -------------------------------------------------------
           Same build as /telluride: full bleed under the transparent nav, then
           the trip on solid ground. Above the fold, so nothing is in Reveal.

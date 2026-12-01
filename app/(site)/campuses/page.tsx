@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Button } from "@/components/ui";
+import { BreadcrumbSchema, Button } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { pageMetadata } from "@/lib/metadata";
 import { CAMPUSES, CAMPUSES_LABEL, CAMPUSES_PAGE, MORE_CAMPUSES } from "@/lib/site-content";
 
@@ -49,6 +50,7 @@ function SchoolList({ names, className }: { names: string[]; className: string }
 export default function CampusesPage() {
   return (
     <main className="scheme-espresso scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Campuses", path: "/campuses" }]} />
       <header className="shell pb-10 pt-32 md:pb-14 md:pt-40">
         <p className="t-label m-0 text-[--text-secondary]">{CAMPUSES_LABEL}</p>
         <h1 className="t-display m-0 mt-5 text-[--text]">{TOTAL} schools</h1>

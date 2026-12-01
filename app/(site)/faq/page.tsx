@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
-import { FaqSchema, Reveal, SectionDivider, Todo, WaitlistCTA } from "@/components/ui";
+import { BreadcrumbSchema, FaqSchema, Reveal, SectionDivider, Todo, WaitlistCTA } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { CONTACT, SPRING_BREAK_WHEN } from "@/lib/site-content";
 import { BOOKINGS_OPEN, TRIP_DETAILS_OPEN } from "@/lib/booking-window";
 import { DEPOSIT_AMOUNT, KLARNA_PAY_IN_4_MAX, PAY_IN_FULL_DISCOUNT } from "@/lib/deposit";
@@ -387,6 +388,7 @@ const GROUPS: Group[] = [
 export default function FaqPage() {
   return (
     <main className="scheme-light scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "FAQ", path: "/faq" }]} />
       {/* Built from GROUPS, so the rich result can never say something the
           page does not. */}
       <FaqSchema items={GROUPS.flatMap((group) => group.items).filter((item) => !item.pending)} />

@@ -47,6 +47,12 @@ export const CONTACT = {
   ] as string[] | null,
   instagram: "https://www.instagram.com/outridertravel/",
   instagramHandle: "@outridertravel",
+  /**
+   * NEEDS REAL COPY (Carter, 1 December 2026: "LinkedIn URL: I can add that").
+   * The company page's full URL. While null it is left out of the
+   * Organization markup's sameAs and of /llms.txt.
+   */
+  linkedin: null as string | null,
   responseTime: "We reply within a day.",
 };
 

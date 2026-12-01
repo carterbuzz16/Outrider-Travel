@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
-import { Reveal, SectionDivider } from "@/components/ui";
+import { BreadcrumbSchema, Reveal, SectionDivider } from "@/components/ui";
+import { getAppUrl } from "@/lib/site-url";
 import { CONTACT } from "@/lib/site-content";
 import ContactForm from "./ContactForm";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = pageMetadata({
 export default function ContactPage() {
   return (
     <main className="scheme-light scheme-paint">
+      <BreadcrumbSchema siteUrl={getAppUrl()} trail={[{ name: "Contact", path: "/contact" }]} />
       <header className="shell pb-14 pt-32 md:pb-20 md:pt-40">
         <div>
           <h1 className="t-display mt-6 max-w-[13ch] text-[--text]">Ask us anything</h1>

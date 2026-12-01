@@ -1,5 +1,5 @@
 import { isValidElement, type ReactNode } from "react";
-import { CONTACT } from "@/lib/site-content";
+import { CONTACT, LEGAL_NAME } from "@/lib/site-content";
 
 /**
  * JSON for a <script type="application/ld+json">. JSON.stringify leaves "<"
@@ -21,16 +21,24 @@ function jsonLd(value: unknown): string {
  */
 
 export function OrganizationSchema({ siteUrl }: { siteUrl: string }) {
+  // Custom trips joined the clubs on 1 December 2026, so the description names
+  // both, in the words the /plan pages use: this node is what an answer engine
+  // reads to decide what kind of company Outrider is. LinkedIn joins sameAs
+  // once CONTACT.linkedin is filled in.
   const data = {
     "@context": "https://schema.org",
     "@type": "TravelAgency",
+    "@id": `${siteUrl}/#organization`,
     name: "Outrider",
+    legalName: LEGAL_NAME,
     url: siteUrl,
     email: CONTACT.email,
-    areaServed: "US",
+    areaServed: { "@type": "Country", name: "United States" },
+    address: { "@type": "PostalAddress", addressLocality: "Auburn", addressRegion: "AL", addressCountry: "US" },
     description:
-      "Small-group trips for college students: ski weeks in Telluride and spring break in Punta Cana, hosted start to finish.",
-    sameAs: [CONTACT.instagram],
+      "Outrider plans group trips for college students: custom trips for fraternities, sororities, formals, senior trips and friend groups, and its own club trips, a ski week in Telluride and an all-inclusive spring break in Punta Cana.",
+    knowsAbout: ["College group travel", "Fraternity trips", "Sorority trips", "Formal trips", "Spring break trips", "Ski trips"],
+    sameAs: [CONTACT.instagram, ...(CONTACT.linkedin ? [CONTACT.linkedin] : [])],
     logo: `${siteUrl}/icon.svg`,
   };
 
@@ -213,5 +221,87 @@ export function ServiceSchema({
     audience: { "@type": "Audience", audienceType: audience },
     provider: { "@type": "TravelAgency", name: "Outrider", url: siteUrl },
   };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
+}
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "2027-03-08", "2027-03-12" to "March 8 to 12, 2027", the way an answer would say it. */
+export function spokenRange(start: string, end: string): string {
+  const [sy, sm, sd] = start.split("-").map(Number);
+  const [ey, em, ed] = end.split("-").map(Number);
+  if (sy === ey && sm === em) return `${MONTH_NAMES[sm - 1]} ${sd} to ${ed}, ${sy}`;
+  if (sy === ey) return `${MONTH_NAMES[sm - 1]} ${sd} to ${MONTH_NAMES[em - 1]} ${ed}, ${sy}`;
+  return `${MONTH_NAMES[sm - 1]} ${sd}, ${sy} to ${MONTH_NAMES[em - 1]} ${ed}, ${ey}`;
+}
+
+/**
+ * A club trip's departures (/telluride, /spring-break; 1 December 2026), one
+ * TouristTrip each, with its Offer: the dates, the lowest package price and
+ * whether it can be booked. Fed from the published trips the page itself
+ * shows, so the markup moves with /admin/trips. `offerNote` says what the
+ * price covers ("All-inclusive" on spring break, AGENTS.md: beside every
+ * price).
+ */
+export function ClubTripSchema({
+  siteUrl,
+  path,
+  name,
+  description,
+  place,
+  image,
+  offerNote,
+  departures,
+}: {
+  siteUrl: string;
+  path: string;
+  /** "Outrider Ski Club", "Outrider Beach Club". */
+  name: string;
+  description: string;
+  /** "Telluride, Colorado". */
+  place: string;
+  /** A path under /public. */
+  image: string;
+  offerNote?: string;
+  departures: { startDate: string; endDate: string; priceFrom: number; bookable: boolean }[];
+}) {
+  const url = `${siteUrl}${path}`;
+  const data = departures
+    .filter((departure) => departure.priceFrom > 0)
+    .map((departure) => ({
+      "@context": "https://schema.org",
+      "@type": "TouristTrip",
+      name: `${name}, ${spokenRange(departure.startDate, departure.endDate)}`,
+      url,
+      description,
+      image: `${siteUrl}${image}`,
+      touristType: "College students",
+      itinerary: { "@type": "Place", name: place },
+      startDate: departure.startDate,
+      endDate: departure.endDate,
+      offers: {
+        "@type": "Offer",
+        price: departure.priceFrom,
+        priceCurrency: "USD",
+        url,
+        ...(offerNote && { description: offerNote }),
+        availability: departure.bookable ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+      },
+      provider: { "@type": "TravelAgency", "@id": `${siteUrl}/#organization`, name: "Outrider", url: siteUrl },
+    }));
+  if (data.length === 0) return null;
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
 }

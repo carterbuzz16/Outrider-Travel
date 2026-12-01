@@ -71,7 +71,7 @@ export type { TabItem } from "./Tabs";
 export { default as CookieConsent } from "./CookieConsent";
 export { cn } from "./cn";
 
-export { BreadcrumbSchema, FaqSchema, OrganizationSchema, ServiceSchema, TripSchema, nodeText } from "./StructuredData";
+export { BreadcrumbSchema, ClubTripSchema, FaqSchema, OrganizationSchema, ServiceSchema, TripSchema, nodeText } from "./StructuredData";
 export { default as WaitlistCTA } from "./WaitlistCTA";
 export { cellGridClass, cellSpanClass } from "./cell-grid";
 export { default as WaitlistButton, WaitlistModal } from "./WaitlistModal";
