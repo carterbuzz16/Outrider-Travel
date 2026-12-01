@@ -155,3 +155,63 @@ export function TripSchema({
     />
   );
 }
+
+/**
+ * BreadcrumbList: where a page sits under the home page, for search results
+ * and answer engines that show a trail. `trail` excludes Home, which is
+ * added first; the last item is the page itself. Paths, not URLs: they are
+ * made absolute against siteUrl so a preview deploy never points at itself.
+ */
+export function BreadcrumbSchema({
+  siteUrl,
+  trail,
+}: {
+  siteUrl: string;
+  trail: { name: string; path: string }[];
+}) {
+  const items = [{ name: "Home", path: "/" }, ...trail];
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: item.path === "/" ? siteUrl : `${siteUrl}${item.path}`,
+    })),
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
+}
+
+/**
+ * A custom-trip service (the /plan pages, 1 December 2026): what Outrider plans
+ * and for whom, so an assistant asked "who plans sorority trips" can match the
+ * page to the question. No price and no rating: neither exists to state.
+ */
+export function ServiceSchema({
+  siteUrl,
+  path,
+  name,
+  description,
+  audience,
+}: {
+  siteUrl: string;
+  path: string;
+  name: string;
+  description: string;
+  /** Who it is for, e.g. "Sorority chapters". */
+  audience: string;
+}) {
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name,
+    serviceType: "Group trip planning",
+    description,
+    url: `${siteUrl}${path}`,
+    areaServed: { "@type": "Country", name: "United States" },
+    audience: { "@type": "Audience", audienceType: audience },
+    provider: { "@type": "TravelAgency", name: "Outrider", url: siteUrl },
+  };
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(data) }} />;
+}

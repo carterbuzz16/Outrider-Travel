@@ -151,7 +151,7 @@ export const STEPS: { title: string; fields: TripRequestField[] }[] = [
     title: "The trip",
     fields: ["dateStart", "dateEnd", "datesFlexible", "destinations", "helpChoose", "vibes", "budget"],
   },
-  { title: "How to reach you", fields: ["name", "email", "phone", "role", "contactMethod", "notes"] },
+  { title: "How to reach you", fields: ["name", "role", "contactMethod", "email", "phone", "notes"] },
 ];
 
 /** What validation hands back: every field checked, typed and trimmed. */

@@ -112,6 +112,51 @@ export const HOME = {
   },
   // Both trips are four nights. Was "Four nights in Telluride".
   closing: "Four nights with your friends",
+  /*
+   * The three ways in, on the first screen (Carter, 1 December 2026, when
+   * custom trips became a real offer): "Plan Your Trip, Club Trips, Ambassadors:
+   * Become an Ambassador". Plan your trip is the main lead source, so it is the
+   * filled button. Trip ideas has its own page but is not on the home page
+   * (Carter: "not on the main page").
+   */
+  paths: [
+    { label: "Plan your trip", href: "/plan" },
+    { label: "Club trips", href: "/trips" },
+    { label: "Become an ambassador", href: "/ambassador" },
+  ],
+  // The home page's first step of the request form, asked inline: who you are
+  // in three taps and a word, then Continue opens /plan on step two.
+  plan: {
+    title: "Plan your trip",
+    line: "Fraternities, sororities, formals, senior trips and friend groups of four or more. Tell us who's going and we'll plan the rest.",
+    cta: "Continue",
+  },
+  // Over the two club columns, now that they are one of three ways in.
+  clubs: {
+    title: "Club trips",
+    line: "Our own weeks, with a set number of spots each.",
+  },
+};
+
+/* -- plan your trip (/plan) --------------------------------------------------------
+ * The custom trip request (1 December 2026). The opening sentence answers "who
+ * plans a trip for my group?" on its own, because that is the sentence an AI
+ * answer or a search snippet lifts. Everything here is true today; what a
+ * custom trip includes or costs is not on this page until the team says
+ * (lib/custom-trips.ts and its TODOs).
+ * ------------------------------------------------------------------------- */
+export const PLAN = {
+  label: "Custom trips",
+  headline: "Plan your trip",
+  answer:
+    "Outrider plans custom trips for fraternities, sororities, formals, senior trips, study-abroad weekends and friend groups of four or more.",
+  lede: "Tell us about your group in three short steps. We'll come back with a plan.",
+  steps: [
+    { title: "Tell us about your group", body: "Who's going, when, where you're thinking and the budget. Three short steps." },
+    { title: "We reach out", body: "By text, email or a call, whichever you pick." },
+    { title: "We plan it with you", body: "Places, dates and stays that fit your group, then the plan and the price." },
+  ],
+  clubsNote: "Want one of our own weeks instead? The Ski Club and the Beach Club run set dates you can book on your own.",
 };
 
 /*

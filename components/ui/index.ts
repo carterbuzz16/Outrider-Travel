@@ -71,7 +71,7 @@ export type { TabItem } from "./Tabs";
 export { default as CookieConsent } from "./CookieConsent";
 export { cn } from "./cn";
 
-export { FaqSchema, OrganizationSchema, TripSchema, nodeText } from "./StructuredData";
+export { BreadcrumbSchema, FaqSchema, OrganizationSchema, ServiceSchema, TripSchema, nodeText } from "./StructuredData";
 export { default as WaitlistCTA } from "./WaitlistCTA";
 export { cellGridClass, cellSpanClass } from "./cell-grid";
 export { default as WaitlistButton, WaitlistModal } from "./WaitlistModal";
@@ -80,3 +80,4 @@ export { default as WaitlistFields } from "./WaitlistFields";
 export { default as AttributionCapture } from "./AttributionCapture";
 export { useWaitlistSignup } from "./useWaitlistSignup";
 export { default as MobileJoinBar } from "./MobileJoinBar";
+export { default as Todo } from "./Todo";
