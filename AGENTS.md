@@ -1,9 +1,12 @@
 # AGENTS.md
 
-Outrider — a luxury small-group adventure travel company (ski and spring break;
-formals held back until later). The site presents one brand with several kinds
-of trip, never a ski company with extras. Next.js 14 App Router, TypeScript, Tailwind,
-Supabase (Postgres + Auth), Prisma, Stripe, Resend. Deployed on Vercel.
+Outrider — a luxury small-group adventure travel company for college students: two
+club trips (ski and spring break) and, since 1 Dec 2026, custom trips planned for
+fraternities, sororities, formals, senior trips, study-abroad weekends and friend
+groups (Carter: "the custom trips are a real offer"). The site presents one brand
+with several kinds of trip, never a ski company with extras. Next.js 15 App Router,
+TypeScript, Tailwind, Supabase (Postgres + Auth), Prisma, Stripe, Resend. Deployed
+on Vercel.
 
 ## Dev environment
 
@@ -33,6 +36,14 @@ components/ui/       the design system; import from "@/components/ui"
 lib/trips.ts         public trip reads (published only)
 lib/trip-lines.ts    what differs by kind of trip: page, airport, hotel, rentals
 lib/site-content.ts  marketing copy that is not in the database
+app/(site)/plan/     "Plan your trip": the custom trip request, use cases, how it works
+app/(site)/ideas/    trip ideas (examples of custom trips), not linked from Home
+app/admin/leads/     custom trip requests, worked new → contacted → quoted → booked/lost
+lib/trip-request.ts  the request form's options and rules, shared by browser and server
+lib/use-cases.ts     /plan/<slug> pages;  lib/trip-ideas.ts  /ideas/<slug> pages
+lib/custom-trips.ts  facts true of every custom trip (steps, FAQ), many still TODO
+lib/llms.ts          /llms.txt and /llms-full.txt;  lib/crawlers.ts  robots.txt agents
+docs/lead-engine.md  how a lead flows, adding ideas and use cases, the test plan
 prisma/schema.prisma database schema (Supabase is the source of truth at runtime)
 ```
 
@@ -91,6 +102,11 @@ layer only.
   the full list, and both say only what the bookings and ambassador list can back.
   Never a school's logo, seal, mascot or colors. See the note on `CAMPUSES` in
   `lib/site-content.ts`.
+- **Home is three ways in** (Carter, 1 Dec 2026): Plan your trip (the filled button,
+  the main lead source), Club trips, Become an ambassador. The campus names sit
+  straight under the masthead and show on the first screen ("so that people can
+  create credibility right off the bat"). Trip ideas has its own page and stays off
+  Home. The nav's button is Plan your trip except on a trip's own page.
 - `/style` renders the whole library. It is gated in `middleware.ts`; set
   `ENABLE_STYLEGUIDE=1` to expose it on a deployed environment.
 
@@ -129,6 +145,21 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   ones included, only credits the ambassador there (`lookupReferralFor` in
   `lib/referral.ts`; `/spring-break?ref=` links via `isSpringBreakPath`). Offering a
   spring break discount later is a code change, not just a new row in `discount_codes`.
+- **Custom trip requests** (`trip_requests`, 1 Dec 2026) are written only by
+  `app/(site)/plan/actions.ts` and read only by `/admin/leads`, through the service
+  role (RLS on, no API grants). The table's CHECKs repeat the option lists in
+  `lib/trip-request.ts`; `tests/trip-request.test.ts` fails if they drift, so change
+  both together. A request takes no discount: `?ref=` on `/plan` and `/ideas` credits
+  any live ambassador code (`creditsAnyAmbassadorCode`), recorded on the row. Every
+  link into the form goes through `planHref()`.
+- **Custom-trip facts are Carter's.** Prices, fees, deposits, payment plans,
+  insurance, lead times and what a custom trip includes are `null` with a
+  `TODO(carter):` note until he gives them (`lib/todo.ts`): a marker on previews,
+  nothing on the live site, never in FAQPage markup. Club-trip facts ($100 down,
+  installments, the team on site) are not custom-trip facts.
+- **robots.txt names the AI crawlers** in their own group (`lib/crawlers.ts`). A
+  named bot ignores the `*` group, so that group must repeat `PRIVATE_PATHS`
+  (`tests/seo.test.ts`).
 
 ## Conventions
 
@@ -142,6 +173,11 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
 - Marketing copy that depends on facts only the team has lives in
   `lib/site-content.ts`, marked `NEEDS REAL COPY`. Do not invent founder
   biography, testimonials, press, or legal policy text.
+- Voice (Carter's brief, 1 Dec 2026): short declarative sentences, specifics over
+  adjectives, calm and high-end rather than party-trip energy. No exclamation
+  points, no emoji, never "curated", "bespoke" or "unforgettable", and no
+  competitor named anywhere on the site. Pages meant to be found by AI answers open
+  with one sentence that answers the question on its own.
 - No middots. The middle dot (`·`) is banned everywhere a reader can see
   it — body copy, labels, eyebrows, badges, buttons, page titles, emails,
   OG images. Strung-together facts read as machine output, which is the one

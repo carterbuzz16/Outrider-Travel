@@ -13,6 +13,7 @@ import { planHref } from "@/lib/trip-request";
 import { tripIdeaBySlug, type TripIdea } from "@/lib/trip-ideas";
 import { USE_CASES, findUseCase } from "@/lib/use-cases";
 import {
+  CUSTOM_TRIP_FAQ,
   GROUP_SIZE_LINE,
   PLANNING_LINE,
   PLANNING_STEPS,
@@ -81,6 +82,12 @@ export default async function UseCasePage({ params }: Props) {
   const isSpringBreak = useCase.slug === "spring-break";
   const beachFrom = isSpringBreak ? await beachClubFrom() : null;
   const others = USE_CASES.filter((other) => other.slug !== useCase.slug);
+  // The page's own questions; on the live site, while none of them is answered
+  // yet (Formals, 1 December 2026), the shared custom-trip questions that are,
+  // so the section is never a heading over nothing. Previews keep the page's own,
+  // markers and all, so the gaps stay visible.
+  const questions = SHOW_TODOS || answered(useCase.faqs).length > 0 ? useCase.faqs : CUSTOM_TRIP_FAQ;
+  const questionsAnswered = answered(questions);
 
   return (
     <main className="scheme-light scheme-paint">
@@ -98,7 +105,7 @@ export default async function UseCasePage({ params }: Props) {
         description={useCase.answer}
         audience={useCase.audience}
       />
-      {answered(useCase.faqs).length > 0 && <FaqSchema items={answered(useCase.faqs)} />}
+      {questionsAnswered.length > 0 && <FaqSchema items={questionsAnswered} />}
 
       <header className="shell pb-14 pt-32 md:pb-20 md:pt-40">
         <p className="t-label m-0 text-[--text-secondary]">Plan your trip</p>
@@ -262,7 +269,7 @@ export default async function UseCasePage({ params }: Props) {
               .
             </p>
           </div>
-          <QuestionList questions={useCase.faqs} />
+          <QuestionList questions={questions} />
         </div>
       </section>
 
