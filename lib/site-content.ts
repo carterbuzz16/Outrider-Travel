@@ -151,11 +151,7 @@ export const PLAN = {
   answer:
     "Outrider plans custom trips for fraternities, sororities, formals, senior trips, study-abroad weekends and friend groups of four or more.",
   lede: "Tell us about your group in three short steps. We'll come back with a plan.",
-  steps: [
-    { title: "Tell us about your group", body: "Who's going, when, where you're thinking and the budget. Three short steps." },
-    { title: "We reach out", body: "By text, email or a call, whichever you pick." },
-    { title: "We plan it with you", body: "Places, dates and stays that fit your group, then the plan and the price." },
-  ],
+  // The steps beside the form are PLANNING_STEPS (lib/custom-trips.ts), written once.
   clubsNote: "Want one of our own weeks instead? The Ski Club and the Beach Club run set dates you can book on your own.",
 };
 

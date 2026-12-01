@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BreadcrumbSchema, ServiceSchema } from "@/components/ui";
+import { BreadcrumbSchema, FaqSchema, ServiceSchema } from "@/components/ui";
+import { CUSTOM_TRIP_FAQ, PLANNING_STEPS } from "@/lib/custom-trips";
 import { pageMetadata } from "@/lib/metadata";
 import { CONTACT, PLAN } from "@/lib/site-content";
 import { getAppUrl } from "@/lib/site-url";
 import { tripIdeaBySlug } from "@/lib/trip-ideas";
 import { parsePlanPrefill, prefillCompletesStepOne, VIBES, type TripRequestInput } from "@/lib/trip-request";
+import { USE_CASES } from "@/lib/use-cases";
+import { QuestionList, answered } from "./how-it-works/parts";
 import PlanForm from "./PlanForm";
 
 export const metadata: Metadata = pageMetadata({
@@ -30,8 +33,12 @@ export default async function PlanPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const prefill = parsePlanPrefill(await searchParams);
+  const params = await searchParams;
+  const prefill = parsePlanPrefill(params);
   const idea = tripIdeaBySlug(prefill.idea) ?? null;
+  // Where the request started, for the team: the home page's first step says
+  // from=home; anything else is /plan itself.
+  const sourcePath = (Array.isArray(params.from) ? params.from[0] : params.from) === "home" ? "/" : "/plan";
 
   // An idea brings its place and what it is for; a link's own vibe= wins
   // nothing away from it, the two are merged.
@@ -45,6 +52,9 @@ export default async function PlanPage({
   };
 
   const siteUrl = getAppUrl();
+  // The steps that are written (lib/custom-trips.ts); the ones Carter has not
+  // supplied yet are on /plan/how-it-works as markers, not here.
+  const steps = PLANNING_STEPS.filter((step): step is { title: string; body: string } => step.body !== null);
 
   return (
     <main className="scheme-light scheme-paint">
@@ -56,6 +66,7 @@ export default async function PlanPage({
         description={PLAN.answer}
         audience="College students: fraternities, sororities and friend groups"
       />
+      <FaqSchema items={answered(CUSTOM_TRIP_FAQ)} />
 
       <header className="shell pb-12 pt-32 md:pb-16 md:pt-40">
         <p className="t-rule-label m-0">{PLAN.label}</p>
@@ -75,8 +86,10 @@ export default async function PlanPage({
               initial={initial}
               initialStep={prefillCompletesStepOne(prefill) ? 1 : 0}
               idea={idea && { slug: idea.slug, name: idea.name }}
-              sourcePath="/plan"
+              sourcePath={sourcePath}
               responseTime={CONTACT.responseTime}
+              // What happens after Send: the steps after "Tell us about your group".
+              nextSteps={steps.slice(2)}
             />
           </div>
 
@@ -86,7 +99,7 @@ export default async function PlanPage({
                 How it works
               </h2>
               <ol className="m-0 mt-6 flex list-none flex-col gap-6 p-0">
-                {PLAN.steps.map((step, index) => (
+                {steps.map((step, index) => (
                   <li key={step.title} className="flex gap-5">
                     <span
                       aria-hidden="true"
@@ -109,6 +122,34 @@ export default async function PlanPage({
               </Link>
             </div>
 
+            {/* Every use-case page and the ideas, for whoever wants to read
+                first, and for crawlers finding their way around. */}
+            <nav aria-labelledby="for-heading">
+              <h2 id="for-heading" className="t-heading m-0 text-[--text]">
+                Who we plan for
+              </h2>
+              <ul className="m-0 mt-5 flex list-none flex-col gap-3 p-0">
+                {USE_CASES.map((useCase) => (
+                  <li key={useCase.slug}>
+                    <Link
+                      href={`/plan/${useCase.slug}`}
+                      className="font-body text-body text-[--text] underline decoration-1 underline-offset-4 hover:text-[--accent]"
+                    >
+                      {useCase.label}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link
+                    href="/ideas"
+                    className="font-body text-body text-[--text] underline decoration-1 underline-offset-4 hover:text-[--accent]"
+                  >
+                    Trip ideas
+                  </Link>
+                </li>
+              </ul>
+            </nav>
+
             <p className="m-0 font-body text-body text-[--text-secondary]">
               {PLAN.clubsNote}{" "}
               <Link href="/trips" className="text-[--text] underline decoration-1 underline-offset-4 hover:text-[--accent]">
@@ -117,6 +158,17 @@ export default async function PlanPage({
               .
             </p>
           </aside>
+        </div>
+      </section>
+
+      <section className="scheme-stone scheme-paint" aria-labelledby="plan-faq-heading">
+        <div className="shell py-20 md:py-28">
+          <h2 id="plan-faq-heading" className="t-title m-0 text-[--text]">
+            Questions
+          </h2>
+          <div className="mt-8 max-w-[52rem]">
+            <QuestionList questions={CUSTOM_TRIP_FAQ} />
+          </div>
         </div>
       </section>
     </main>

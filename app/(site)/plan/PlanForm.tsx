@@ -46,6 +46,7 @@ export default function PlanForm({
   idea,
   sourcePath,
   responseTime,
+  nextSteps,
 }: {
   initial: Partial<TripRequestInput>;
   initialStep?: number;
@@ -55,6 +56,8 @@ export default function PlanForm({
   sourcePath: string;
   /** CONTACT.responseTime: the one promise about when we answer. */
   responseTime: string;
+  /** What happens after Send (PLANNING_STEPS in lib/custom-trips.ts, the written ones). */
+  nextSteps: { title: string; body: string }[];
 }) {
   const [values, setValues] = useState<TripRequestInput>({ ...EMPTY_TRIP_REQUEST, ...initial });
   const [step, setStep] = useState(initialStep);
@@ -248,11 +251,7 @@ export default function PlanForm({
           {responseTime} Expect {how} from the Outrider team.
         </p>
         <ol className="m-0 mt-10 flex list-none flex-col gap-5 p-0">
-          {[
-            ["We reach out", "To ask what we need to know: who's coming, what matters most, what the budget has to cover."],
-            ["We plan it", "Places, dates and stays that fit your group, put together into one trip."],
-            ["You decide", "We send the plan and the price. Your group says yes, or tells us what to change."],
-          ].map(([title, body], index) => (
+          {nextSteps.map(({ title, body }, index) => (
             <li key={title} className="flex gap-5">
               <span className="font-display text-display-s font-medium tabular-nums tracking-title text-[--text-muted]">
                 {index + 1}

@@ -16,8 +16,8 @@ here anyway. Files were cropped/resized and recompressed with `sips`.
 | friend-dinner-laughing.jpg | Waitlist photo strip, "Dinner, arranged" | https://www.pexels.com/photo/6288708/ | cottonbro studio | Pexels License |
 | friends-fire-pit-night.jpg | Waitlist photo strip, "The end of the day" | https://www.pexels.com/photo/7357309/ | cottonbro studio | Pexels License |
 | friends-slopeside.jpg | Destinations gallery (cropped to 3:2) | https://www.pexels.com/photo/people-posing-on-skis-and-snowboard-15875521/ | Arthur Swiffen | Pexels License |
-| chairlift-dusk.jpg | Destinations gallery (cropped to 3:2) | https://www.pexels.com/photo/20521130/ | Alex Moliski | Pexels License |
+| chairlift-dusk.jpg | Destinations gallery (cropped to 3:2); trip idea "Park City ski weekend" | https://www.pexels.com/photo/20521130/ | Alex Moliski | Pexels License |
 | friends-rock-sea-dog.jpg | Home, masthead (fourth slide) | https://unsplash.com/photos/96mF3gPj1JA | Henry Chen (@misoto22) | Unsplash License |
 | friends-beach-gulls.jpg | Home, the close ("Four nights with your friends") | https://unsplash.com/photos/JqCTzQFvFoc | Yujia Tang (@andyt25) | Unsplash License |
-| friends-beach-sunset.jpg | About, "Small on purpose" (cropped to 4:3) | https://unsplash.com/photos/9iWEaZn9-u4 | noelle (@noellejlee) | Unsplash License |
-| friends-beach-games.jpg | About, "Our team, all week" (cropped to 4:3) | https://unsplash.com/photos/vR8QknbSK84 | Kylie Lugo (@kylielugo) | Unsplash License |
+| friends-beach-sunset.jpg | About, "Small on purpose" (cropped to 4:3); trip idea "Cabo senior trip" | https://unsplash.com/photos/9iWEaZn9-u4 | noelle (@noellejlee) | Unsplash License |
+| friends-beach-games.jpg | About, "Our team, all week" (cropped to 4:3); trip idea "30A beach weekend" | https://unsplash.com/photos/vR8QknbSK84 | Kylie Lugo (@kylielugo) | Unsplash License |

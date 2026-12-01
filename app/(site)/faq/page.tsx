@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/metadata";
 import Link from "next/link";
-import { FaqSchema, Reveal, SectionDivider, WaitlistCTA } from "@/components/ui";
+import { FaqSchema, Reveal, SectionDivider, Todo, WaitlistCTA } from "@/components/ui";
 import { CONTACT, SPRING_BREAK_WHEN } from "@/lib/site-content";
 import { BOOKINGS_OPEN, TRIP_DETAILS_OPEN } from "@/lib/booking-window";
 import { DEPOSIT_AMOUNT, KLARNA_PAY_IN_4_MAX, PAY_IN_FULL_DISCOUNT } from "@/lib/deposit";
@@ -9,12 +9,14 @@ import { flightTimesPublished } from "@/lib/trip-logistics";
 import { SPRING_BREAK_DATES_CONFIRMED, howTheRestIsPaid } from "@/lib/installments";
 import { SPRING_BREAK_STARTS } from "@/lib/signup-deadline";
 import { SPRING_BREAK_TERMS } from "@/lib/spring-break-terms";
+import { CUSTOM_TRIP_FAQ } from "@/lib/custom-trips";
+import { SHOW_TODOS } from "@/lib/todo";
 
 export const metadata: Metadata = pageMetadata({
   title: "FAQ",
   path: "/faq",
   description:
-    "How an Outrider college trip works: what the price covers, deposits and installments, canceling, flights, and the details of Telluride and spring break.",
+    "How an Outrider college trip works: what the price covers, deposits and installments, canceling, flights, Telluride, spring break and custom group trips.",
   shareTitle: "Questions about Outrider trips",
 });
 
@@ -40,13 +42,19 @@ export const metadata: Metadata = pageMetadata({
  * so they only ever come through howTheRestIsPaid. A question names its trip
  * where another group asks the same thing, because FaqSchema lists them all as
  * one page and each has to stand alone in a search result. */
-type QA = { q: string; a: React.ReactNode };
+/* `pending` marks a question whose answer Carter has not written yet
+ * (lib/todo.ts): shown as a TODO marker on previews, never in the FAQPage
+ * markup, and not on the page at all on the live site. */
+type QA = { q: string; a: React.ReactNode; pending?: boolean };
 type Group = { id: string; heading: string; items: QA[] };
 
 const GROUPS: Group[] = [
   {
     id: "every-trip",
-    heading: "Every trip",
+    // "Every club trip" since 1 December 2026, when custom trips arrived: these
+    // answers are true of Telluride and spring break, not of a trip planned for
+    // a group, which has its own group below.
+    heading: "Every club trip",
     items: [
       {
         q: "What is actually included in the price?",
@@ -358,6 +366,22 @@ const GROUPS: Group[] = [
       },
     ],
   },
+  /*
+   * Custom trips (1 December 2026), from lib/custom-trips.ts so /faq and the
+   * /plan pages say the same thing. Answers Carter has not written yet are
+   * TODO markers on previews and left out of the live page.
+   */
+  {
+    id: "custom-trips",
+    heading: "Planning a custom trip",
+    items: CUSTOM_TRIP_FAQ.flatMap((item): QA[] =>
+      item.a !== null
+        ? [{ q: item.q, a: <>{item.a}</> }]
+        : SHOW_TODOS
+          ? [{ q: item.q, a: <Todo>the answer to this question.</Todo>, pending: true }]
+          : [],
+    ),
+  },
 ];
 
 export default function FaqPage() {
@@ -365,7 +389,7 @@ export default function FaqPage() {
     <main className="scheme-light scheme-paint">
       {/* Built from GROUPS, so the rich result can never say something the
           page does not. */}
-      <FaqSchema items={GROUPS.flatMap((group) => group.items)} />
+      <FaqSchema items={GROUPS.flatMap((group) => group.items).filter((item) => !item.pending)} />
       <header className="shell pb-14 pt-32 md:pb-20 md:pt-40">
         <h1 className="t-display mt-6 max-w-[14ch] text-[--text]">Before you book</h1>
         <p className="t-lede mt-8 max-w-measure">
