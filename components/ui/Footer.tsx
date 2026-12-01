@@ -31,7 +31,11 @@ const COLUMNS: Column[] = [
   {
     heading: "Trips",
     links: [
-      { label: "All trips", href: "/trips" },
+      // Custom trips first (1 December 2026): the main lead source.
+      { label: "Plan your trip", href: "/plan" },
+      { label: "How planning works", href: "/plan/how-it-works" },
+      { label: "Trip ideas", href: "/ideas" },
+      { label: "Club trips", href: "/trips" },
       { label: SKI.place, href: SKI.path },
       { label: SPRING_BREAK_LINE.name, href: SPRING_BREAK_LINE.path },
       { label: "Destinations", href: "/destinations" },

@@ -21,9 +21,23 @@ import CampusMarqueeScrub from "./CampusMarqueeScrub";
  * hover, and under reduced motion it stops and scrolls by hand. The `/` is the
  * brand's repeating device, as on the coming-soon marquee.
  */
-export default function CampusMarquee({ className }: { className?: string }) {
+export default function CampusMarquee({
+  className,
+  tight = false,
+}: {
+  className?: string;
+  /**
+   * Less room above the names (1 December 2026): on the home page the strip sits
+   * right under the masthead, and its first line of names has to show on the
+   * first screen (Carter: "The campus names need to show up ASAP").
+   */
+  tight?: boolean;
+}) {
   return (
-    <section className={cn("py-14 md:py-20", className)} aria-labelledby="campuses-label">
+    <section
+      className={cn(tight ? "pb-14 pt-7 md:pb-20 md:pt-9" : "py-14 md:py-20", className)}
+      aria-labelledby="campuses-label"
+    >
       <div className="shell flex items-baseline justify-between gap-6">
         <p id="campuses-label" className="t-label m-0 text-[--text-secondary]">
           {CAMPUSES_LABEL}

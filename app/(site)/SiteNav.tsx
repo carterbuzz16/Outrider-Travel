@@ -22,7 +22,8 @@ const PHONE_PHOTO_HEROES = new Set<string>([]);
 /**
  * The bar's button, by page (3 November 2026). From a trip's own page "Reserve
  * your spot" opens the booking form on that trip, because whoever pressed it has
- * already chosen. Everywhere else the form asks.
+ * already chosen. Everywhere else, since 1 December 2026, it is "Plan your
+ * trip".
  *
  * /ambassador's bar has no button at all (Carter, 27 October 2026: not "Reserve
  * your spot", and no "Apply" in the bar either); the page's own Apply, full width
@@ -32,14 +33,20 @@ const PHONE_PHOTO_HEROES = new Set<string>([]);
  * /spring-break goes to the page's own list instead.
  */
 function ctaFor(pathname: string) {
-  if (pathname === "/ambassador") return null;
+  // /plan is the form itself, so its bar asks for nothing.
+  if (pathname === "/ambassador" || pathname === "/plan") return null;
   const line = TRIP_LINES.find((candidate) => candidate.path === pathname);
-  if (!line) return undefined;
+  // Everywhere that is not a trip's own page, the bar asks for the custom
+  // trip request (1 December 2026): Carter's "Plan your trip (primary CTA,
+  // the main lead source)". A trip's page still reserves that trip.
+  if (!line) return PLAN_CTA;
   if (line.id === SPRING_BREAK_LINE.id && !SPRING_BREAK_DATES_CONFIRMED) {
     return { label: "Join the list", href: `${line.path}#join` };
   }
   return { label: "Reserve your spot", href: `/bookings/new?line=${line.id}` };
 }
+
+const PLAN_CTA = { label: "Plan your trip", href: "/plan" };
 
 export default function SiteNav() {
   const pathname = usePathname();

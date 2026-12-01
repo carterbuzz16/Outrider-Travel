@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Button, CampusMarquee, HeroSlideshow, Logo, Reveal, SplitHeading } from "@/components/ui";
+import PlanStart from "./plan/PlanStart";
 import { pageMetadata } from "@/lib/metadata";
 import { HOME, SPRING_BREAK_WEEKS } from "@/lib/site-content";
 import { BOOKINGS_OPEN } from "@/lib/booking-window";
@@ -12,7 +13,7 @@ import { formatDateRange, formatPrice, getPublishedTrips } from "@/lib/trips";
 export const metadata: Metadata = pageMetadata({
   // The layout's template appends "| Outrider"; the home page is the one place
   // that should lead with the brand instead.
-  title: "Outrider | College group trips to Telluride and Punta Cana",
+  title: "Outrider | College group trips: custom, ski and spring break",
   absoluteTitle: true,
   /*
    * The path is stated explicitly. The root layout sets `canonical: "./"`,
@@ -30,7 +31,7 @@ export const metadata: Metadata = pageMetadata({
    * 160 characters so it is not cut off.
    */
   description:
-    "Outrider hosts small-group trips for college students: ski weeks in Telluride and spring break in Punta Cana. We plan it and come along. Bring your friends.",
+    "Outrider plans group trips for college students: custom trips for fraternities, sororities and friends, plus ski in Telluride and spring break in Punta Cana.",
 });
 
 // Dates and the price come from the published trips, so an admin change
@@ -39,19 +40,29 @@ export const revalidate = 300;
 
 /*
  * The home page, rebuilt 1 October 2026 from three research passes (see HOME
- * in lib/site-content.ts for what they found), and again on 3 November 2026 for
- * two trips. Carter: "we do ski, spring break, etc., not just ski with spring
- * break". In page order:
+ * in lib/site-content.ts for what they found), again on 3 November 2026 for
+ * two trips (Carter: "we do ski, spring break, etc., not just ski with spring
+ * break"), and on 1 December 2026 around three ways in, when custom trips
+ * became a real offer. In page order:
  *
- *   masthead    full-resolution photographs of both places crossfading
- *               (HeroSlideshow), the one loud line on the page, and what we are
- *               in one line
- *   the trips   a seasonal pair (Surf Lodge closes on "Summer in Montauk /
+ *   masthead    full-resolution photographs crossfading (HeroSlideshow), the
+ *               one loud line on the page, what we are in one line, and the
+ *               three ways in: Plan your trip, Club trips, Become an
+ *               ambassador (Carter's three). Cut short of the full screen so
+ *               the campus names below show on the first screen
+ *   campuses    the schools, straight away, for credibility (Carter: "The
+ *               campus names need to show up ASAP")
+ *   plan        the custom trip request's first step, asked here; Continue
+ *               opens /plan on step two. The main lead source
+ *   club trips  a seasonal pair (Surf Lodge closes on "Summer in Montauk /
  *               Winter in Aspen"), each trip's photograph over its own facts:
  *               where, when, what's in it, from how much. Same shape on both
  *               sides, so neither reads as the extra one
  *   why         one espresso band, full width, linking to /about
- *   the close   friends at a table, and Reserve
+ *   the close   friends on the sand, and Plan your trip
+ *
+ * Trip ideas has its own page (/ideas) and is deliberately not here (Carter:
+ * "not on the main page").
  *
  * Extrabold capitals once, in the masthead. Every other heading is the Medium
  * title in sentence case, and grows in letter by letter (SplitHeading).
@@ -236,8 +247,12 @@ export default async function HomePage() {
           brightest ground here, at 1440, 1920 and a phone: the nav 5.1:1 or
           better, the headline 3.2:1 or better, the tagline 5.0:1 or better. The
           wash and the head fade were deepened on 3 November 2026 to clear that. */}
+      {/* Short of the full screen by the campus strip's label and first line
+          of names (CampusMarquee tight: about 7.5rem on a phone, 12rem from
+          md), so they show on the first screen. A short phone that cannot fit
+          both keeps the masthead whole: min-h only ever grows to its content. */}
       <section
-        className="scheme-espresso relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden bg-[--color-espresso-deep]"
+        className="scheme-espresso relative isolate flex min-h-[calc(100svh-7.5rem)] flex-col justify-end overflow-hidden bg-[--color-espresso-deep] md:min-h-[calc(100svh-12rem)]"
         aria-labelledby="home-headline"
       >
         <div className="absolute inset-0 -z-10">
@@ -258,7 +273,7 @@ export default async function HomePage() {
           aria-hidden="true"
           className="pointer-events-none absolute inset-y-0 left-0 -z-10 hidden w-[62%] bg-gradient-to-r from-[rgb(31_26_23_/_0.55)] to-transparent md:block"
         />
-        <div className="shell pb-14 pt-40 md:pb-20">
+        <div className="shell pb-12 pt-32 md:pb-16">
           <SplitHeading
             as="h1"
             id="home-headline"
@@ -268,23 +283,65 @@ export default async function HomePage() {
             className="max-w-[11ch] font-display text-[clamp(3rem,7.4vw,7rem)] font-extrabold uppercase leading-[0.9] tracking-display text-[--text]"
           />
           <p className="m-0 mt-6 font-body text-lede leading-snug text-[--text]">{HOME.tagline}</p>
-          <div className="mt-8">
-            {/* Not /telluride: the first thing the page asks should not assume ski. */}
-            <Button href="/trips" variant="primary" size="lg">
-              See the trips
-            </Button>
+          {/* The three ways in (HOME.paths). Plan your trip is the filled one:
+              custom trips are the main lead source. Stacked full width on a
+              phone, a row from sm. */}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            {HOME.paths.map((path, index) => (
+              <Button key={path.href} href={path.href} variant={index === 0 ? "primary" : "secondary"} size="lg">
+                {path.label}
+              </Button>
+            ))}
           </div>
         </div>
       </section>
 
       <main className="scheme-light scheme-paint">
-        {/* ---- the trips -------------------------------------------------------
-            Screen two is both trips, in facts: the hotel by name, the dates,
-            what's in it and the price from the database. Spring's price is left
-            out until its trips are published, and Telluride's dates and price
-            once both weeks have closed. The grid stretches the columns, so
-            their panels stay the same height either way. */}
-        <section className="grid md:grid-cols-2" aria-label="The trips">
+        <CampusMarquee tight />
+
+        {/* ---- plan -----------------------------------------------------------
+            The custom trip request's first step, on the page: three taps and a
+            word, then /plan opens on step two with them filled in. A plain GET
+            form (next/form), so it works before any script has loaded. */}
+        <section className="scheme-espresso scheme-paint" aria-labelledby="plan-heading">
+          <div className="shell py-20 md:py-28">
+            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-16">
+              <div>
+                <SplitHeading id="plan-heading" text={HOME.plan.title} className="t-title text-[--text]" />
+                <Reveal delay={120}>
+                  <p className="t-lede m-0 mt-5 max-w-[40ch] text-[--text-secondary]">{HOME.plan.line}</p>
+                </Reveal>
+              </div>
+              <Reveal delay={200}>
+                <Link href="/plan/how-it-works" className={LINK}>
+                  How planning works <span aria-hidden="true">&rarr;</span>
+                </Link>
+              </Reveal>
+            </div>
+            <PlanStart cta={HOME.plan.cta} className="mt-12 md:mt-16" />
+          </div>
+        </section>
+
+        {/* ---- club trips -------------------------------------------------------
+            Both of our own trips, in facts: the hotel by name, the dates, what's
+            in it and the price from the database. Spring's price is left out
+            until its trips are published, and Telluride's dates and price once
+            both weeks have closed. The grid stretches the columns, so their
+            panels stay the same height either way. */}
+        <div className="shell flex flex-col gap-5 pb-12 pt-20 md:flex-row md:items-end md:justify-between md:gap-16 md:pb-16 md:pt-28">
+          <div>
+            <SplitHeading id="clubs-heading" text={HOME.clubs.title} className="t-title text-[--text]" />
+            <Reveal delay={120}>
+              <p className="t-lede m-0 mt-5 max-w-[34ch] text-[--text-secondary]">{HOME.clubs.line}</p>
+            </Reveal>
+          </div>
+          <Reveal delay={200}>
+            <Link href="/trips" className={LINK}>
+              All club trips <span aria-hidden="true">&rarr;</span>
+            </Link>
+          </Reveal>
+        </div>
+        <section className="grid md:grid-cols-2" aria-labelledby="clubs-heading">
           <TripColumn
             line={SKI}
             scheme="scheme-club"
@@ -318,8 +375,6 @@ export default async function HomePage() {
             }}
           />
         </section>
-
-        <CampusMarquee />
 
         {/* ---- why ----------------------------------------------------------------
             One espresso band, edge to edge: the differentiator in a line, and
@@ -367,9 +422,14 @@ export default async function HomePage() {
           />
           <div className="shell pb-14 pt-24 md:pb-20">
             <SplitHeading id="close-heading" text={HOME.closing} className="t-title max-w-[14ch] text-[--text]" />
-            <div className="mt-8">
-              <Button href={canReserve ? "/bookings/new" : "/trips"} variant="primary" size="lg">
-                {canReserve ? "Reserve your spot" : "See the trips"}
+            {/* Plan your trip first, as at the top; a club week beside it while
+                one is on sale. */}
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button href="/plan" variant="primary" size="lg">
+                Plan your trip
+              </Button>
+              <Button href={canReserve ? "/bookings/new" : "/trips"} variant="secondary" size="lg">
+                {canReserve ? "Reserve a club trip" : "See the club trips"}
               </Button>
             </div>
           </div>
