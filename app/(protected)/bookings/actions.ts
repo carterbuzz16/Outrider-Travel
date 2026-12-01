@@ -23,7 +23,7 @@ import {
 import type Stripe from "stripe";
 import { installmentInFlight, mustPayInFull, scheduleConfirmed } from "@/lib/installments";
 import { isTestEmail } from "@/lib/ambassador-rules";
-import { isAmbassadorDiscountCode, lookupReferral, referralCodeFromCookie } from "@/lib/referral";
+import { lookupReferralFor, referralCodeFromCookie } from "@/lib/referral";
 import { lineForDestination } from "@/lib/trip-lines";
 import { attributionSource } from "@/lib/referral-cookie";
 import { departureClosed, signupsClosed } from "@/lib/signup-deadline";
@@ -245,27 +245,24 @@ export async function createBooking(formData: FormData) {
    * the same code; anything else was typed. The cookie keeps a page from
    * claiming a link it never had; the box keeps a code typed by someone who
    * once followed the same link from being called a link.
+   *
+   * Spring break takes no discounts (Carter, 10 November 2026: "make sure it's
+   * just a tracking thing on spring break"). There an ambassador's code in
+   * either box is the credit and takes nothing off, the twenty set to $400 off
+   * for Telluride included (lookupAmbassadorCode), and anything left in the
+   * discount box is set aside. The page shows no discount box on spring break,
+   * so only an old form or a hand-made link could post one. Telluride's codes
+   * work exactly as they always have.
    */
+  const springBreak = lineForDestination(tier.trips.destination).id === "spring-break";
   let discountCode = postedCode;
   let referralCode = postedReferral;
-  if (discountCode && (await lookupReferral(admin, discountCode))) {
+  if (discountCode && (await lookupReferralFor(admin, discountCode, springBreak))) {
     referralCode = referralCode ?? discountCode;
     discountCode = null;
   }
-  // And the other way on spring break, whose box reads "Ambassador code": an
-  // ambassador's money-off code typed there goes to the discount box, as the
-  // checkout page moves it when it is applied (isAmbassadorDiscountCode).
-  if (
-    referralCode &&
-    !discountCode &&
-    lineForDestination(tier.trips.destination).id === "spring-break" &&
-    !(await lookupReferral(admin, referralCode)) &&
-    (await isAmbassadorDiscountCode(admin, referralCode))
-  ) {
-    discountCode = referralCode;
-    referralCode = null;
-  }
-  const referral = referralCode ? await lookupReferral(admin, referralCode) : null;
+  if (springBreak) discountCode = null;
+  const referral = referralCode ? await lookupReferralFor(admin, referralCode, springBreak) : null;
   if (referralCode && !referral) {
     checkoutError("referral_invalid", { ...back, referralCode: "" });
   }
@@ -555,29 +552,23 @@ export async function createBooking(formData: FormData) {
   // fails here (the code switched off in the last moment) costs the traveler
   // nothing and is not worth undoing their booking for. It is logged, and the
   // team can add it from /admin/ambassadors.
-  if (referral) {
+  if (referral?.free) {
     const claim = await claimDiscountCode(admin, referral.code, bookingId, referralSource);
     if (!claim.ok) {
       console.error(`createBooking: booking ${bookingId} could not be credited to ${referral.code} (${claim.reason})`);
     }
-  } else if (
-    // Spring break only (10 November 2026): an ambassador's money-off code (the
-    // $400 ones) is a discount, which claim_discount_code records as kind
-    // 'discount', and lib/ambassadors.ts credits an ambassador by kind
-    // 'attribution' alone. So the friend got the money off and the ambassador got
-    // nothing, under a box that says "so they get credit". Here the same code is
-    // also written as the credit, at $0, as /admin/ambassadors writes one by hand.
-    // Telluride keeps its behaviour unchanged until Carter says otherwise.
-    claimCode &&
-    lineForDestination(tier.trips.destination).id === "spring-break" &&
-    (await isAmbassadorDiscountCode(admin, claimCode))
-  ) {
+  } else if (referral) {
+    // Spring break only: an ambassador's money-off code (the $400 ones), which
+    // took nothing off above. claim_discount_code would record it as a discount
+    // at $400, and lib/ambassadors.ts credits an ambassador by kind 'attribution'
+    // alone, so it is written as the credit, at $0, as /admin/ambassadors writes
+    // one by hand.
     const { error: creditError } = await admin.from("discount_redemptions").upsert(
-      { booking_id: bookingId, code: claimCode, amount: 0, kind: "attribution", source: "typed" },
+      { booking_id: bookingId, code: referral.code, amount: 0, kind: "attribution", source: referralSource },
       { onConflict: "booking_id,kind" },
     );
     if (creditError) {
-      console.error(`createBooking: booking ${bookingId} could not be credited to ${claimCode}: ${creditError.message}`);
+      console.error(`createBooking: booking ${bookingId} could not be credited to ${referral.code}: ${creditError.message}`);
     }
   } else if (carried) {
     await dropDiscountCode(admin, bookingId, "attribution");

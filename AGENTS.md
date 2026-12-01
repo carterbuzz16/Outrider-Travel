@@ -124,6 +124,11 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   capacity in `/admin/trips` (20 at opening), and a full week reads "Week full —
   join the waitlist". Anything new on checkout stays spring break only unless Carter
   says Telluride too: he wants Telluride's pricing, codes and flow untouched.
+- **Spring break takes no discounts** (Carter, 10 Nov 2026: "just a tracking thing on
+  spring break"). Its checkout has no discount box, and every ambassador code, the $400
+  ones included, only credits the ambassador there (`lookupReferralFor` in
+  `lib/referral.ts`; `/spring-break?ref=` links via `isSpringBreakPath`). Offering a
+  spring break discount later is a code change, not just a new row in `discount_codes`.
 
 ## Conventions
 

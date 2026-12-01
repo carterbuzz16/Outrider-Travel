@@ -46,13 +46,31 @@ export function isLiveAttributionCode(
   row: { amount: number | string | null; percent_off: number | null; active: boolean; expires_at: string | null },
   now: Date = new Date(),
 ): boolean {
-  return (
-    row.amount !== null &&
-    Number(row.amount) === 0 &&
-    row.percent_off === null &&
-    row.active &&
-    (row.expires_at === null || Date.parse(row.expires_at) > now.getTime())
-  );
+  return row.amount !== null && Number(row.amount) === 0 && row.percent_off === null && isLiveAmbassadorCode(row, now);
+}
+
+/**
+ * Whether an ambassador's code can be used now, whatever it takes off: switched
+ * on, and not past its expires_at. Spring break takes no discounts (Carter, 10
+ * November 2026), so there every ambassador's code only tracks, the twenty set
+ * to $400 off for Telluride included. Only ever asked of a row already known to
+ * be an ambassador's (the ambassadors join).
+ */
+export function isLiveAmbassadorCode(
+  row: { active: boolean; expires_at: string | null },
+  now: Date = new Date(),
+): boolean {
+  return row.active && (row.expires_at === null || Date.parse(row.expires_at) > now.getTime());
+}
+
+/**
+ * The spring break page, where an ambassador's link (referralPath, the
+ * landingPath /spring-break) is credited for any ambassador's code. Everywhere
+ * else a link is credited for a $0 code only, as it always has been, so
+ * Telluride's links work exactly as before.
+ */
+export function isSpringBreakPath(pathname: string): boolean {
+  return pathname === "/spring-break" || pathname.startsWith("/spring-break/");
 }
 
 /**

@@ -93,6 +93,24 @@ test("over the rate limit, even a good code is ignored", async () => {
   fake.limited = false;
 });
 
+test("on spring break a money-off ambassador code is credited by its link; elsewhere it is ignored", async () => {
+  // Spring break takes no discounts (10 November 2026), so there the $400 codes only track.
+  fake.codes = { DUNKLE: { ...live, amount: 400 } };
+  fake.limited = false;
+  const spring = await middleware(request("/spring-break?ref=dunkle"));
+  assert.match(spring.headers.get("set-cookie") ?? "", /outrider_ref=DUNKLE/);
+  for (const path of ["/telluride?ref=dunkle", "/?ref=dunkle", "/spring-breakfast?ref=dunkle"]) {
+    const res = await middleware(request(path));
+    assert.equal(res.headers.get("set-cookie")?.includes("outrider_ref") ?? false, false, path);
+  }
+  // Switched off or expired is still no, even on spring break.
+  fake.codes = { DUNKLE: { ...live, amount: 400, active: false }, OLD: { ...live, amount: 400, expires_at: "2020-01-01T00:00:00Z" } };
+  for (const ref of ["dunkle", "old"]) {
+    const res = await middleware(request(`/spring-break?ref=${ref}`));
+    assert.equal(res.headers.get("set-cookie")?.includes("outrider_ref") ?? false, false, ref);
+  }
+});
+
 test("normalizing and liveness", () => {
   assert.equal(normalizeReferralCode(" Stein "), "STEIN");
   assert.equal(normalizeReferralCode("../"), null);

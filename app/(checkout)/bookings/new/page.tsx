@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { Alert, Button, cn } from "@/components/ui";
 import CheckoutSteps from "@/components/CheckoutSteps";
 import BookingForm, { type CheckoutTier } from "./BookingForm";
@@ -15,7 +14,7 @@ import {
   payInFullSaving,
 } from "@/lib/deposit";
 import { discountCodeAmount, normalizeDiscountCode } from "@/lib/discount-codes";
-import { isAmbassadorDiscountCode, lookupReferral, referralCodeFromCookie, type Referral } from "@/lib/referral";
+import { lookupReferral, lookupReferralFor, referralCodeFromCookie, type Referral } from "@/lib/referral";
 import { closeLabel, signupsClosed, SIGNUPS_CLOSED_LABEL } from "@/lib/signup-deadline";
 import { lineById, lineForDestination } from "@/lib/trip-lines";
 import { departuresByLine, departuresToOffer } from "@/lib/departure-picker";
@@ -179,13 +178,20 @@ export default async function NewBookingPage(props: {
   const lineGroups = departuresByLine(trips);
   const severalLines = lineGroups.length > 1;
 
+  // Spring break takes no discounts (Carter, 10 November 2026: "make sure it's
+  // just a tracking thing on spring break"). Its page shows no discount box and
+  // nothing comes off its prices; an ambassador's code there, whatever it takes
+  // off on Telluride, is only the credit (lookupReferralFor), and createBooking
+  // decides it the same way. Telluride's codes are untouched.
+  const springBreak = (trip ? lineForDestination(trip.destination) : wantedLine)?.id === "spring-break";
+
   // What the code takes off each package of this trip, since a code can be for
   // one package only, or take a share of the price (lib/discount-codes.ts).
   // Checked for signed-out visitors too, now that they can see prices here.
   // The user id matters for someone with an abandoned checkout of their own
   // (see discount_code_uses), and for a code they may use only once.
   let discount: Discount | null = null;
-  if (trip && discountCode && codeChecked) {
+  if (trip && discountCode && codeChecked && !springBreak) {
     const admin = createAdminClient();
     const amounts: Record<string, number> = {};
     await Promise.all(
@@ -196,7 +202,8 @@ export default async function NewBookingPage(props: {
     );
     if (Object.keys(amounts).length > 0) discount = { code: discountCode, amounts };
   }
-  const discountRejected = Boolean(linkCode) && discount === null;
+  // On spring break there is no discount box to show a "didn't work" line in.
+  const discountRejected = Boolean(linkCode) && discount === null && !springBreak;
 
   /*
    * Referred by (lib/referral.ts): the ambassador this booking will be
@@ -218,31 +225,20 @@ export default async function NewBookingPage(props: {
   let referral: ReferralBox | null = null;
   let referralRejected: string | null = null;
   const typedReferral = normalizeDiscountCode(searchParams.referred);
+  // On spring break a money-off ambassador code in ?code= moves over as well,
+  // since there it is only the credit; elsewhere only a $0 one does (above).
+  const moved = springBreak && linkCode ? await lookupReferralFor(admin, linkCode, true) : movedReferral;
   if (typedReferral) {
-    const found = await lookupReferral(admin, typedReferral);
-    if (found) referral = { ...found, from: "typed" };
-    else if (
-      // Spring break's box is labelled "Ambassador code", so a friend types an
-      // ambassador's money-off code there: it goes to the discount box, where it
-      // takes its money off (isAmbassadorDiscountCode). Not when that box already
-      // holds a code, since a booking carries one discount.
-      trip &&
-      lineForDestination(trip.destination).id === "spring-break" &&
-      !linkCode &&
-      (await isAmbassadorDiscountCode(admin, typedReferral))
-    ) {
-      const params = new URLSearchParams();
-      for (const [key, value] of Object.entries(searchParams)) {
-        if (typeof value === "string" && key !== "referred" && key !== "code" && key !== "error") params.set(key, value);
-      }
-      params.set("code", typedReferral);
-      redirect(`/bookings/new?${params.toString()}`);
-    } else referralRejected = typedReferral;
-  } else if (movedReferral) {
-    referral = { ...movedReferral, from: "moved" };
+    const found = await lookupReferralFor(admin, typedReferral, springBreak);
+    if (found) referral = { code: found.code, name: found.name, from: "typed" };
+    else referralRejected = typedReferral;
+  } else if (moved) {
+    referral = { code: moved.code, name: moved.name, from: "moved" };
   } else if (searchParams.referred === undefined) {
-    const fromLink = (await lookupReferral(admin, searchParams.ref)) ?? (await lookupReferral(admin, await referralCodeFromCookie()));
-    if (fromLink) referral = { ...fromLink, from: "link" };
+    const fromLink =
+      (await lookupReferralFor(admin, searchParams.ref, springBreak)) ??
+      (await lookupReferralFor(admin, await referralCodeFromCookie(), springBreak));
+    if (fromLink) referral = { code: fromLink.code, name: fromLink.name, from: "link" };
   }
 
   // ?group=CODE, from a friend's invite link or the JoinGroup form. Checked on
@@ -576,8 +572,10 @@ function Packages({
       // Spring break's deposit is refundable until the week is confirmed, so its
       // own term replaces "Deposits are non-refundable." (lib/spring-break-terms.ts).
       depositTerm={lineForDestination(trip.destination).assumptionOfRisk ? null : SPRING_BREAK_TERMS.paragraphs[0]}
-      // Spring break's code boxes sit open, under their own labels (BookingForm).
+      // Spring break's code boxes sit open, under their own labels (BookingForm),
+      // and it has no discount box: spring break takes no discounts.
       codesOpen={lineForDestination(trip.destination).id === "spring-break"}
+      discountBox={lineForDestination(trip.destination).id !== "spring-break"}
       initialGroupCode={groupCode}
       discount={discount && (applied.code > 0 || attributionOnly) ? { code: discount.code, attributionOnly } : null}
       rejectedCode={rejectedCode}

@@ -129,6 +129,7 @@ export default function BookingForm({
   creditOffer = null,
   depositTerm = null,
   codesOpen = false,
+  discountBox = true,
 }: {
   tripId: string;
   tiers: CheckoutTier[];
@@ -187,6 +188,12 @@ export default function BookingForm({
    * easy to miss"). Telluride keeps the folded boxes it has always had.
    */
   codesOpen?: boolean;
+  /**
+   * Whether the discount box is shown. Not on spring break, which takes no
+   * discounts (Carter, 10 November 2026): an ambassador's code goes in the
+   * ambassador box there, and only tracks. Telluride keeps its box.
+   */
+  discountBox?: boolean;
 }) {
   const router = useRouter();
   const [tierId, setTierId] = useState(initialTierId);
@@ -434,57 +441,59 @@ export default function BookingForm({
             </Field>
         </CodeBox>
 
-        <CodeBox open={codesOpen} folded={!(discount || rejectedCode || codeSetAside)} summary="Have a discount code?">
-            <Field
-              label="Discount code"
-              hint={
-                codeSetAside
-                  ? `${codeSetAside} doesn't combine with your account credit, and the credit is worth more, so the credit comes off instead.`
-                  : discount?.attributionOnly
-                    ? "Code applied."
-                    : discount && selected.free
-                      ? `${discount.code} covers ${tierDisplayName(selected.name)} in full, deposit included.`
-                      : discount && selected.codeLabel
-                        ? `${discount.code} takes ${selected.codeLabel} off. It's in the prices above.`
-                        : discount
-                          ? `${discount.code} works on ${codePackages.join(" and ")} only. Choose it above to use the code.`
-                          : undefined
-              }
-              error={rejectedCode ? "That code didn't work. It may be mistyped or already used." : undefined}
-            >
-              {(field) => (
-                <div className="flex gap-2">
-                  <Input
-                    {...field}
-                    name="discount_code"
-                    type="text"
-                    maxLength={32}
-                    value={codeInput}
-                    onChange={(e) => setCodeInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      // Enter in this box applies the code; it must not submit
-                      // the booking with a code the prices have not caught up to.
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        goWithCode(codeInput);
-                      }
-                    }}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                    className="min-w-0 flex-1"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => goWithCode(applied(codeInput) ? "" : codeInput)}
-                    className="min-h-11 shrink-0 border border-[--rule-strong] px-4 font-body text-body-s text-[--text] transition-colors duration-fast hover:border-[--accent-solid]"
-                  >
-                    {applied(codeInput) ? "Remove" : "Apply"}
-                  </button>
-                </div>
-              )}
-            </Field>
-        </CodeBox>
+        {discountBox && (
+          <CodeBox open={codesOpen} folded={!(discount || rejectedCode || codeSetAside)} summary="Have a discount code?">
+              <Field
+                label="Discount code"
+                hint={
+                  codeSetAside
+                    ? `${codeSetAside} doesn't combine with your account credit, and the credit is worth more, so the credit comes off instead.`
+                    : discount?.attributionOnly
+                      ? "Code applied."
+                      : discount && selected.free
+                        ? `${discount.code} covers ${tierDisplayName(selected.name)} in full, deposit included.`
+                        : discount && selected.codeLabel
+                          ? `${discount.code} takes ${selected.codeLabel} off. It's in the prices above.`
+                          : discount
+                            ? `${discount.code} works on ${codePackages.join(" and ")} only. Choose it above to use the code.`
+                            : undefined
+                }
+                error={rejectedCode ? "That code didn't work. It may be mistyped or already used." : undefined}
+              >
+                {(field) => (
+                  <div className="flex gap-2">
+                    <Input
+                      {...field}
+                      name="discount_code"
+                      type="text"
+                      maxLength={32}
+                      value={codeInput}
+                      onChange={(e) => setCodeInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        // Enter in this box applies the code; it must not submit
+                        // the booking with a code the prices have not caught up to.
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          goWithCode(codeInput);
+                        }
+                      }}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      className="min-w-0 flex-1"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => goWithCode(applied(codeInput) ? "" : codeInput)}
+                      className="min-h-11 shrink-0 border border-[--rule-strong] px-4 font-body text-body-s text-[--text] transition-colors duration-fast hover:border-[--accent-solid]"
+                    >
+                      {applied(codeInput) ? "Remove" : "Apply"}
+                    </button>
+                  </div>
+                )}
+              </Field>
+          </CodeBox>
+        )}
 
         {/* Referred by (lib/referral.ts): the ambassador who sent them. It
             takes nothing off and sits beside any discount code, so a code of

@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
-import { REFERRAL_COOKIE, isLiveAttributionCode, normalizeReferralCode } from "@/lib/referral-cookie";
+import { REFERRAL_COOKIE, isLiveAmbassadorCode, isLiveAttributionCode, normalizeReferralCode } from "@/lib/referral-cookie";
 
 type Admin = SupabaseClient<Database>;
 
@@ -44,29 +44,47 @@ export async function lookupReferral(admin: Admin, raw: unknown): Promise<Referr
 }
 
 /**
- * Whether `raw` is a live code that belongs to an ambassador and takes money off:
- * the twenty set to $400 off since early November 2026, say. lookupReferral says
- * no to those, since the Referred by box is for $0 codes, but spring break labels
- * that box "Ambassador code" (10 November 2026), which is where a friend holding
- * one will type it. There it is moved to the discount box, where it has always
- * worked, rather than refused. Answers only for ambassadors' codes, which they
- * hand out themselves, so the box still cannot be used to test other codes.
+ * The same box's lookup on spring break, which takes no discounts (Carter, 10
+ * November 2026: "make sure it's just a tracking thing on spring break"). There
+ * every ambassador's code is a credit and takes nothing off, the twenty set to
+ * $400 off for Telluride included, so this answers for any live code an
+ * ambassador holds, as well as everything lookupReferral answers for. `free` is
+ * false only for a money-off one: claim_discount_code would record that as a
+ * discount at its full amount, so createBooking writes it as the credit at $0
+ * instead. It still answers only for ambassadors' codes, which they hand out
+ * themselves, so the box cannot be used to test other codes.
  */
-export async function isAmbassadorDiscountCode(admin: Admin, raw: unknown): Promise<boolean> {
+export async function lookupAmbassadorCode(admin: Admin, raw: unknown): Promise<(Referral & { free: boolean }) | null> {
   const code = normalizeReferralCode(raw);
-  if (!code) return false;
+  if (!code) return null;
   const { data, error } = await admin
     .from("discount_codes")
-    .select("code, active, expires_at, ambassadors(code)")
+    .select("code, amount, percent_off, active, expires_at, ambassadors(name)")
     .eq("code", code)
     .maybeSingle();
   if (error) {
-    console.error(`isAmbassadorDiscountCode: ${error.code} ${error.message}`);
-    return false;
+    console.error(`lookupAmbassadorCode: ${error.code} ${error.message}`);
+    return null;
   }
-  return Boolean(
-    data?.ambassadors && data.active && (data.expires_at === null || Date.parse(data.expires_at) > Date.now()),
-  );
+  if (!data) return null;
+  if (isLiveAttributionCode(data)) return { code: data.code, name: data.ambassadors?.name ?? data.code, free: true };
+  if (data.ambassadors && isLiveAmbassadorCode(data)) return { code: data.code, name: data.ambassadors.name, free: false };
+  return null;
+}
+
+/**
+ * The Referred by box's lookup for a booking on spring break or not, the one
+ * rule the checkout page and createBooking share. Off spring break it is
+ * lookupReferral exactly, so Telluride's box works as it always has.
+ */
+export async function lookupReferralFor(
+  admin: Admin,
+  raw: unknown,
+  springBreak: boolean,
+): Promise<(Referral & { free: boolean }) | null> {
+  if (springBreak) return lookupAmbassadorCode(admin, raw);
+  const found = await lookupReferral(admin, raw);
+  return found && { ...found, free: true };
 }
 
 /** The code in this browser's referral cookie, unchecked. */

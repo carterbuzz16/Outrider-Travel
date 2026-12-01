@@ -3,7 +3,9 @@ import { requiresAuth, updateSession } from "@/lib/supabase/middleware";
 import {
   REFERRAL_COOKIE,
   REFERRAL_COOKIE_OPTIONS,
+  isLiveAmbassadorCode,
   isLiveAttributionCode,
+  isSpringBreakPath,
   normalizeReferralCode,
 } from "@/lib/referral-cookie";
 import { ipFromHeaders } from "@/lib/ip";
@@ -67,8 +69,13 @@ const REF_WINDOW_SECONDS = 10 * 60;
  * The rate limit is asked at the same time as the lookup, so it adds no
  * wait, and a refused one throws the answer away. It fails open: a database
  * fault there must not stop real referrals being credited.
+ *
+ * `anyAmount` is the spring break page (isSpringBreakPath): spring break takes
+ * no discounts, so there a money-off ambassador code (the $400 ones) is a
+ * credit like any other, and its link has to count. Elsewhere only a $0 code
+ * sets the cookie, as before.
  */
-async function liveReferral(raw: string | null, ip: string): Promise<string | null> {
+async function liveReferral(raw: string | null, ip: string, anyAmount: boolean): Promise<string | null> {
   const code = normalizeReferralCode(raw);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -93,7 +100,8 @@ async function liveReferral(raw: string | null, ip: string): Promise<string | nu
     ]);
     if (!allowed || !res.ok) return null;
     const rows = (await res.json()) as Parameters<typeof isLiveAttributionCode>[0][];
-    return rows[0] && isLiveAttributionCode(rows[0]) ? code : null;
+    const live = anyAmount ? isLiveAmbassadorCode : isLiveAttributionCode;
+    return rows[0] && live(rows[0]) ? code : null;
   } catch {
     return null;
   }
@@ -104,7 +112,10 @@ export async function middleware(request: NextRequest) {
   // well as the response, so the page rendering now already sees it: a
   // visitor who lands straight on checkout with ?ref= has the box filled.
   const ref = request.nextUrl.searchParams.get("ref");
-  const referral = ref === null ? null : await liveReferral(ref, ipFromHeaders(request.headers));
+  const referral =
+    ref === null
+      ? null
+      : await liveReferral(ref, ipFromHeaders(request.headers), isSpringBreakPath(request.nextUrl.pathname));
   if (referral) request.cookies.set(REFERRAL_COOKIE, referral);
 
   const response = await route(request);
