@@ -656,6 +656,108 @@ export type Database = {
           },
         ]
       }
+      trip_requests: {
+        Row: {
+          admin_notes: string | null
+          budget: string
+          contact_method: string
+          created_at: string
+          date_end: string | null
+          date_start: string | null
+          dates_flexible: boolean
+          destinations: string | null
+          email: string
+          group_size: string
+          group_type: string
+          help_choose: boolean
+          id: string
+          name: string
+          notes: string | null
+          organization: string | null
+          phone: string | null
+          referral_code: string | null
+          referrer: string | null
+          role: string
+          school: string
+          source_path: string | null
+          src: string | null
+          status: string
+          status_changed_at: string
+          trip_idea: string | null
+          updated_at: string
+          utm_campaign: string | null
+          utm_medium: string | null
+          utm_source: string | null
+          vibes: string[]
+        }
+        Insert: {
+          admin_notes?: string | null
+          budget: string
+          contact_method: string
+          created_at?: string
+          date_end?: string | null
+          date_start?: string | null
+          dates_flexible?: boolean
+          destinations?: string | null
+          email: string
+          group_size: string
+          group_type: string
+          help_choose?: boolean
+          id?: string
+          name: string
+          notes?: string | null
+          organization?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referrer?: string | null
+          role: string
+          school: string
+          source_path?: string | null
+          src?: string | null
+          status?: string
+          status_changed_at?: string
+          trip_idea?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          vibes?: string[]
+        }
+        Update: {
+          admin_notes?: string | null
+          budget?: string
+          contact_method?: string
+          created_at?: string
+          date_end?: string | null
+          date_start?: string | null
+          dates_flexible?: boolean
+          destinations?: string | null
+          email?: string
+          group_size?: string
+          group_type?: string
+          help_choose?: boolean
+          id?: string
+          name?: string
+          notes?: string | null
+          organization?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referrer?: string | null
+          role?: string
+          school?: string
+          source_path?: string | null
+          src?: string | null
+          status?: string
+          status_changed_at?: string
+          trip_idea?: string | null
+          updated_at?: string
+          utm_campaign?: string | null
+          utm_medium?: string | null
+          utm_source?: string | null
+          vibes?: string[]
+        }
+        Relationships: []
+      }
       trips: {
         Row: {
           description: string | null

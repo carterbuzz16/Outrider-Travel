@@ -439,6 +439,57 @@ model AmbassadorApplication {
   @@map("ambassador_applications")
 }
 
+// "Plan your trip" (app/(site)/plan/actions.ts): custom trip requests, worked
+// in /admin/leads. Written and read only through the service role. RLS on, no
+// policies, no API-role grants (trip_requests migration). The option values are
+// lib/trip-request.ts's lists, repeated as CHECKs in the migration.
+model TripRequest {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+  /// new | contacted | quoted | booked | lost (CHECK trip_requests_status)
+  status          String    @default("new")
+  statusChangedAt DateTime  @default(now()) @map("status_changed_at") @db.Timestamptz
+  adminNotes      String?   @map("admin_notes")
+
+  groupType       String    @map("group_type")
+  /// '4-9' | '10-19' | '20-49' | '50-99' | '100+'
+  groupSize       String    @map("group_size")
+  school          String
+  organization    String?
+
+  dateStart       DateTime? @map("date_start") @db.Date
+  dateEnd         DateTime? @map("date_end") @db.Date
+  datesFlexible   Boolean   @default(false) @map("dates_flexible")
+  destinations    String?
+  helpChoose      Boolean   @default(false) @map("help_choose")
+  vibes           String[]  @default([])
+  budget          String
+
+  name            String
+  /// Lowercased.
+  email           String
+  /// E.164, US only. Null only when contactMethod is "email".
+  phone           String?
+  role            String
+  contactMethod   String    @map("contact_method")
+  notes           String?
+
+  sourcePath      String?   @map("source_path")
+  tripIdea        String?   @map("trip_idea")
+  /// A live ambassador's code from their ?ref= link. Credit only.
+  referralCode    String?   @map("referral_code")
+  src             String?
+  utmSource       String?   @map("utm_source")
+  utmMedium       String?   @map("utm_medium")
+  utmCampaign     String?   @map("utm_campaign")
+  referrer        String?
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("trip_requests")
+}
+
 enum PaymentStatus {
   scheduled
   pending
