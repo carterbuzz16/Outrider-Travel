@@ -104,6 +104,9 @@ model Booking {
   /// The new-account credit this booking was given, already off totalAmount
   /// (new_account_credit migration, lib/welcome-credit.ts). Zero for none.
   creditAmount  Decimal       @default(0) @map("credit_amount") @db.Decimal(10, 2)
+  /// The Stripe SetupIntent that saves the card of a booking with no deposit
+  /// (NODEPOSIT, lib/deposit-waiver.ts), in place of a deposit PaymentIntent.
+  stripeSetupIntentId String? @map("stripe_setup_intent_id")
 
   // Post-booking tasks, shown in the /trip portal (see the
   // add_post_booking_forms migration). The two *_submitted flags mirror the
@@ -256,6 +259,11 @@ model DiscountCode {
   /// After this the code takes nothing off but still checks out and is still
   /// claimed, at $0, so bookings keep crediting the ambassador whose code it is.
   discountEndsAt DateTime? @map("discount_ends_at") @db.Timestamptz
+  /// A no-deposit code (NODEPOSIT, lib/deposit-waiver.ts): the deposit is $0 and
+  /// nothing comes off the price. amount is then 0 (a CHECK holds it there).
+  waivesDeposit Boolean   @default(false) @map("waives_deposit")
+  /// The trips the code works on; null for every trip.
+  tripIds       String[]  @map("trip_ids") @db.Uuid
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   redemptions DiscountRedemption[]
@@ -277,7 +285,7 @@ model DiscountRedemption {
   code      String
   bookingId String   @map("booking_id") @db.Uuid
   amount    Decimal  @db.Decimal(10, 2)
-  /// "discount" or "attribution".
+  /// "discount", "attribution" or "deposit_waiver".
   kind      String   @default("discount")
   /// How an attribution arrived: "typed", "link" (?ref=) or "admin". Null on a discount.
   source    String?

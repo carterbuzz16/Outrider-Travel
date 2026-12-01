@@ -10,7 +10,7 @@ import {
 } from "@/lib/payments";
 import { STRIPE_MIN_CHARGE_CENTS } from "@/lib/balance";
 import { BALANCE_PAYMENT_HOLD_HOURS, balancePaymentOpen, reconcileInstallments } from "@/lib/installments";
-import { syncPaymentFromStripe, syncStalePayments } from "@/lib/stripe-sync";
+import { syncPaymentFromStripe, syncStalePayments, syncStaleSetupIntents } from "@/lib/stripe-sync";
 
 // Plain !== leaks timing information proportional to how many leading
 // characters match, which could help an attacker guess CRON_SECRET one
@@ -63,6 +63,8 @@ export async function GET(request: Request) {
   // attempt below) is still inside the window when its retry comes due, and is
   // settled rather than charged again under a new idempotency key.
   await syncStalePayments({ days: INSTALLMENT_RETRY_AFTER_DAYS + 1 });
+  // And no-deposit bookings whose saved card was never settled (lib/deposit-waiver.ts).
+  await syncStaleSetupIntents({ days: INSTALLMENT_RETRY_AFTER_DAYS + 1 });
 
   const { data: due, error } = await admin
     .from("payments")

@@ -130,6 +130,8 @@ export default function BookingForm({
   depositTerm = null,
   codesOpen = false,
   discountBox = true,
+  waiver = null,
+  waiverRefused = null,
 }: {
   tripId: string;
   tiers: CheckoutTier[];
@@ -194,6 +196,14 @@ export default function BookingForm({
    * ambassador box there, and only tracks. Telluride keeps its box.
    */
   discountBox?: boolean;
+  /**
+   * A no-deposit code the page checked for this trip (NODEPOSIT,
+   * lib/deposit-waiver.ts). Each tier's deposit figures are already $0, and it
+   * posts in its own field, deposit_code. Only the deposit plan uses it.
+   */
+  waiver?: { code: string } | null;
+  /** Why a no-deposit code from the link or a box does not apply here. */
+  waiverRefused?: string | null;
 }) {
   const router = useRouter();
   const [tierId, setTierId] = useState(initialTierId);
@@ -273,6 +283,8 @@ export default function BookingForm({
     if (initialGroupCode) params.set("group", initialGroupCode);
     if (code !== undefined) params.set("code", code);
     if (referred !== undefined) params.set("referred", referred);
+    // The no-deposit code stays applied through a box's reload.
+    if (waiver) params.set("waiver", waiver.code);
     router.push(`/bookings/new?${params.toString()}`, { scroll: false });
   }
 
@@ -295,6 +307,7 @@ export default function BookingForm({
       className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-12 xl:gap-16"
     >
       <input type="hidden" name="tripId" value={tripId} />
+      {waiver && <input type="hidden" name="deposit_code" value={waiver.code} />}
 
       {/* -- the packages ------------------------------------------------------ */}
       <fieldset className="m-0 min-w-0 border-0 p-0" aria-labelledby={packagesLegend}>
@@ -389,7 +402,7 @@ export default function BookingForm({
                 value="deposit"
                 defaultChecked
                 onSelect={() => setPlan("deposit")}
-                title="Deposit today"
+                title={waiver ? "No deposit today" : "Deposit today"}
                 amount={selected.depositLabel}
                 detail={
                   selected.scheduleLabel
@@ -583,6 +596,19 @@ export default function BookingForm({
             {!selected.free && plan === "full" && selected.savingLabel && (
               <Line label="Paying in full" value={`−${selected.savingLabel}`} />
             )}
+            {waiver && !selected.free && plan === "deposit" && (
+              <Line label={`Code ${waiver.code}`} value="No deposit" />
+            )}
+            {waiver && !selected.free && plan === "full" && (
+              <p className="m-0 text-body-s leading-[1.5] text-[--text-secondary]">
+                {waiver.code} only changes the deposit. Choose the deposit plan to put nothing down today.
+              </p>
+            )}
+            {waiverRefused && (
+              <p role="status" className="m-0 text-body-s leading-[1.5] text-[--flag-ink]">
+                {waiverRefused}
+              </p>
+            )}
             {!selected.free && plan === "deposit" && <Line label="Paid later" value={selected.balanceLabel} />}
             <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-[--rule-strong] pt-4">
               <dt className="font-body text-body font-medium text-[--text]">Due today</dt>
@@ -645,7 +671,9 @@ export default function BookingForm({
             </li>
             {!selected.free && (
               <li className="pl-[1.375rem]">
-                {depositTerm ?? "Deposits are non-refundable."}
+                {waiver && plan === "deposit"
+                  ? "There\u2019s no deposit on this booking."
+                  : (depositTerm ?? "Deposits are non-refundable.")}
                 {plan === "deposit" && " If an installment is missed, your spot may be released."} Here are the{" "}
                 <Link
                   href={depositTerm ? "/terms#spring-break" : "/terms#cancellation"}

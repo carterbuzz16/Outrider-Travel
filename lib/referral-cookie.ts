@@ -40,13 +40,26 @@ export function normalizeReferralCode(raw: unknown): string | null {
  * Whether a discount_codes row is an ambassador's code that can be used now:
  * worth $0 (an attribution code, tracking_only_codes migration), switched on,
  * and not past its expires_at. A code that takes money off is never one,
- * however it is typed.
+ * however it is typed, and nor is a no-deposit code (NODEPOSIT,
+ * lib/deposit-waiver.ts), which is worth $0 too but credits nobody.
  */
 export function isLiveAttributionCode(
-  row: { amount: number | string | null; percent_off: number | null; active: boolean; expires_at: string | null },
+  row: {
+    amount: number | string | null;
+    percent_off: number | null;
+    active: boolean;
+    expires_at: string | null;
+    waives_deposit?: boolean | null;
+  },
   now: Date = new Date(),
 ): boolean {
-  return row.amount !== null && Number(row.amount) === 0 && row.percent_off === null && isLiveAmbassadorCode(row, now);
+  return (
+    row.amount !== null &&
+    Number(row.amount) === 0 &&
+    row.percent_off === null &&
+    row.waives_deposit !== true &&
+    isLiveAmbassadorCode(row, now)
+  );
 }
 
 /**

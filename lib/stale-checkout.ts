@@ -245,6 +245,29 @@ export async function cancelCheckoutIntents(admin: Admin, bookingId: string): Pr
     .not("stripe_payment_intent_id", "is", null);
 
   const stripe = getStripe();
+
+  // A booking with no deposit (lib/deposit-waiver.ts) has a card form of its
+  // own kind, a SetupIntent, which takes no money but would confirm the
+  // booking once a card is saved on it. Stopped the same way. One that has
+  // already succeeded is "moving": its booking is about to be confirmed by
+  // handleSetupIntentSucceeded, so it is not released from under it.
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("stripe_setup_intent_id")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (booking?.stripe_setup_intent_id) {
+    try {
+      const setup = await stripe.setupIntents.retrieve(booking.stripe_setup_intent_id);
+      if (setup.status !== "canceled") {
+        if (!OPEN_INTENT_STATUSES.includes(setup.status)) return false;
+        await stripe.setupIntents.cancel(setup.id);
+      }
+    } catch {
+      return false;
+    }
+  }
+
   for (const row of rows ?? []) {
     try {
       const intent = await stripe.paymentIntents.retrieve(row.stripe_payment_intent_id!);

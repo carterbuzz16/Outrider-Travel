@@ -254,7 +254,7 @@ const GROUPS: Group[] = [
         q: "How many people are on a Telluride trip?",
         a: (
           <>
-            Up to 100 in December and 50 in January. The number is set
+            Up to 50 in January. The number is set
             before a trip goes on sale and doesn&rsquo;t move to fit demand.
           </>
         ),

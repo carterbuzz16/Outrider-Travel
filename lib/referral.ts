@@ -31,7 +31,7 @@ export async function lookupReferral(admin: Admin, raw: unknown): Promise<Referr
   if (!code) return null;
   const { data, error } = await admin
     .from("discount_codes")
-    .select("code, amount, percent_off, active, expires_at, ambassadors(name)")
+    .select("code, amount, percent_off, active, expires_at, waives_deposit, ambassadors(name)")
     .eq("code", code)
     .maybeSingle();
   if (error) {
@@ -59,7 +59,7 @@ export async function lookupAmbassadorCode(admin: Admin, raw: unknown): Promise<
   if (!code) return null;
   const { data, error } = await admin
     .from("discount_codes")
-    .select("code, amount, percent_off, active, expires_at, ambassadors(name)")
+    .select("code, amount, percent_off, active, expires_at, waives_deposit, ambassadors(name)")
     .eq("code", code)
     .maybeSingle();
   if (error) {

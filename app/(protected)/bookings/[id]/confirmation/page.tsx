@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Alert, Button, Facts, ScheduleTable, Stamp } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { syncPaymentFromStripe } from "@/lib/stripe-sync";
+import { syncPaymentFromStripe, syncSetupIntentFromStripe } from "@/lib/stripe-sync";
 import { formatDay } from "@/app/(protected)/dates";
 import { formatAmount, toCents } from "@/lib/balance";
 import { formatDateRange } from "@/lib/trips";
@@ -39,7 +39,7 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
     supabase
       .from("bookings")
       .select(
-        "id, trip_id, tier_id, status, total_amount, deposit_amount, group_code, trips(name, destination, start_date, end_date), tiers(name), payments(id, status, amount, scheduled_date, stripe_payment_intent_id)"
+        "id, trip_id, tier_id, status, total_amount, deposit_amount, group_code, stripe_setup_intent_id, trips(name, destination, start_date, end_date), tiers(name), payments(id, status, amount, scheduled_date, stripe_payment_intent_id)"
       )
       .eq("id", params.id)
       .abortSignal(new AbortController().signal)
@@ -86,11 +86,21 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
   // settled, syncPaymentFromStripe runs the webhook's own handler, so the
   // installments are scheduled and the confirmation email goes out exactly
   // as if the webhook had arrived, and once only if it arrives as well.
+  //
+  // A booking with no deposit (lib/deposit-waiver.ts) has no checkout payment
+  // at all: its card form is a SetupIntent on the booking, settled the same way
+  // once the card is saved (syncSetupIntentFromStripe runs the webhook's handler).
+  const waivedSetup =
+    !alreadySettled && Number(booking.deposit_amount) === 0 && booking.stripe_setup_intent_id
+      ? booking.stripe_setup_intent_id
+      : null;
   const status = alreadySettled
     ? "succeeded"
-    : deposit?.stripe_payment_intent_id
-      ? ((await syncPaymentFromStripe(deposit.stripe_payment_intent_id))?.status ?? null)
-      : null;
+    : waivedSetup
+      ? ((await syncSetupIntentFromStripe(waivedSetup))?.status ?? null)
+      : deposit?.stripe_payment_intent_id
+        ? ((await syncPaymentFromStripe(deposit.stripe_payment_intent_id))?.status ?? null)
+        : null;
 
   // Reconciling may just have confirmed the booking and written its schedule,
   // so read it again rather than render the pending copy fetched above.
@@ -104,6 +114,8 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
   }
 
   const settled = status === "succeeded";
+  // No deposit (lib/deposit-waiver.ts): the card was saved, nothing was paid.
+  const noDeposit = Number(booking.deposit_amount) === 0 && Boolean(booking.stripe_setup_intent_id);
   const paidInFull = booking.status === "paid_in_full";
   // A code took the whole price off (confirmFreeBooking): confirmed with
   // nothing paid, so none of the money lines below are about money.
@@ -178,7 +190,15 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
         <div className="flex items-start justify-between gap-8">
           <div className="min-w-0 flex-1">
             <p className="stamp-type text-[--text-muted]">
-              {settled ? (free ? "Confirmed" : paidInFull ? "Paid in full" : "Deposit received") : "Payment pending"}
+              {settled
+                ? free
+                  ? "Confirmed"
+                  : paidInFull
+                    ? "Paid in full"
+                    : noDeposit
+                      ? "Spot held"
+                      : "Deposit received"
+                : "Payment pending"}
             </p>
             <h1 className="t-title mt-5 max-w-[18ch] text-[--text]">
               {settled
@@ -190,7 +210,9 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
                   : "You're going"
                 : fullPlan
                   ? "Confirming your payment"
-                  : "Confirming your deposit"}
+                  : noDeposit
+                    ? "Saving your card"
+                    : "Confirming your deposit"}
             </h1>
             <p className="mt-6 max-w-measure font-body text-body leading-[1.7] text-[--text-secondary]">
               {settled
@@ -198,8 +220,12 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
                   ? `${trip ? `${formatDateRange(trip.start_date, trip.end_date)}. ` : ""}Your code covers the whole trip, your spot is yours, and nothing is owed. A confirmation is on its way to ${user.email}.`
                   : paidInFull
                   ? `${trip ? `${formatDateRange(trip.start_date, trip.end_date)}. ` : ""}${formatAmount(paid)} is in, your spot is yours, and nothing more is owed. A confirmation is on its way to ${user.email}.`
+                  : noDeposit
+                  ? `${trip ? `${formatDateRange(trip.start_date, trip.end_date)}. ` : ""}No deposit today. Your card is saved and your spot is yours. A confirmation is on its way to ${user.email}.`
                   : `${trip ? `${formatDateRange(trip.start_date, trip.end_date)}. ` : ""}Your ${formatAmount(depositAmount)} deposit is in and your spot is yours. A confirmation is on its way to ${user.email}.`
-                : "Your bank has the charge and we are waiting on the result. This page updates on refresh, and nothing is owed twice."}
+                : noDeposit
+                  ? "Your bank is checking the card and we are waiting on the result. This page updates on refresh. Nothing is charged today."
+                  : "Your bank has the charge and we are waiting on the result. This page updates on refresh, and nothing is owed twice."}
             </p>
           </div>
 
@@ -274,7 +300,7 @@ export default async function ConfirmationPage(props: { params: Promise<{ id: st
                     installment emails (received, failed, action required) all
                     go out after an attempt, so promising a heads-up here would
                     be a promise the system does not keep. */}
-                Each one is taken from the card you just used. You get an email each time one goes
+                Each one is taken from the card you just {noDeposit ? "saved" : "used"}. You get an email each time one goes
                 through, and straight away if one does not.
               </p>
             </div>

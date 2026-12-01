@@ -129,6 +129,14 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   ones included, only credits the ambassador there (`lookupReferralFor` in
   `lib/referral.ts`; `/spring-break?ref=` links via `isSpringBreakPath`). Offering a
   spring break discount later is a code change, not just a new row in `discount_codes`.
+- **No-deposit codes** (NODEPOSIT, 1 Dec 2026, `lib/deposit-waiver.ts`): a `discount_codes`
+  row with `waives_deposit` and `trip_ids` (the two spring break weeks), never a discount
+  and never an ambassador's credit. On the deposit plan the booking writes `deposit_amount`
+  0, saves the card with a Stripe SetupIntent (`bookings.stripe_setup_intent_id`) and
+  schedules the whole price as the balance; uses are `discount_redemptions` of kind
+  `deposit_waiver`. Its link is `/bookings/new?line=spring-break&code=NODEPOSIT`.
+- **January Telluride's balance is one payment on December 11** (Carter, 1 Dec 2026), for
+  bookings made from then on; earlier January bookings keep November 20 and December 1.
 
 ## Conventions
 

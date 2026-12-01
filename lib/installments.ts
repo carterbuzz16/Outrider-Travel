@@ -41,8 +41,14 @@ import {
 export const INSTALLMENT_DATES_BY_START: Readonly<Record<string, readonly string[]>> = {
   // Telluride, December 14 to 18, 2026
   "2026-12-14": [SIGNUP_DEADLINE_DAY],
-  // Telluride, January 4 to 8, 2027
-  "2027-01-04": ["2026-11-20", "2026-12-01"],
+  // Telluride, January 4 to 8, 2027. One payment of the whole balance on
+  // December 11 (Carter, 1 December 2026), in place of November 20 and
+  // December 1, which had both passed: a booking made after them owed
+  // everything the next morning. Only new bookings: a booking's installments
+  // are written once, when its deposit clears, so those made earlier keep the
+  // two dates they agreed to. A booking made after December 10 gets tomorrow
+  // (installmentDates), though January closes on December 4.
+  "2027-01-04": ["2026-12-11"],
   // Spring break, March 8 to 12 and March 15 to 19, 2027. One payment of the
   // whole balance on January 8, 2027, for both weeks: Carter's date (10 November
   // 2026, "Final balance is due January 8, 2027"), which his trip terms also
@@ -105,14 +111,15 @@ export function mustPayInFull(startDate: string, now = new Date()): boolean {
 /**
  * How the rest is paid on each departure, in words, read from
  * INSTALLMENT_DATES_BY_START so the FAQ answers move with the schedule:
- * "For December, the rest comes off in one payment on November 14. For
- * January, it's split into two payments, November 20 and December 1."
- * `startDates` picks the departures. Left out, it means Telluride's two: the
- * sentence names each by its month, and spring break's two share one, so a
- * page that sells spring break passes its own (SPRING_BREAK_STARTS) and each
- * is then named by its day: "For March 8, it's split into two payments".
+ * "For January, the rest comes off in one payment on December 11."
+ * `startDates` picks the departures. Left out, it means Telluride's open one,
+ * January: December was called off (Carter, 6 November 2026) and closed on
+ * November 14, so it is no longer named (1 December 2026). The sentence names
+ * each by its month, and spring break's two share one, so a page that sells
+ * spring break passes its own (SPRING_BREAK_STARTS) and each is then named by
+ * its day: "For March 8, it's split into two payments".
  */
-export function howTheRestIsPaid(startDates: readonly string[] = ["2026-12-14", "2027-01-04"]): string {
+export function howTheRestIsPaid(startDates: readonly string[] = ["2027-01-04"]): string {
   const month = (iso: string) =>
     new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
   const day = (iso: string) =>

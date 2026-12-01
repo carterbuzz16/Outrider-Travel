@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
-import { handlePaymentIntentSucceeded, handlePaymentIntentFailed } from "@/lib/payments";
+import { handlePaymentIntentSucceeded, handlePaymentIntentFailed, handleSetupIntentSucceeded } from "@/lib/payments";
 
 export async function POST(request: Request) {
   // Raw text, not .json(): Stripe's signature check is computed over the
@@ -48,6 +48,13 @@ export async function POST(request: Request) {
         break;
       case "payment_intent.payment_failed":
         await handlePaymentIntentFailed(event.data.object);
+        break;
+      // A booking with no deposit saved its card (lib/deposit-waiver.ts). The
+      // endpoint has to be subscribed to this event in the Stripe dashboard;
+      // until it is, the pay and confirmation pages and the cron settle it
+      // (syncSetupIntentFromStripe, lib/stripe-sync.ts).
+      case "setup_intent.succeeded":
+        await handleSetupIntentSucceeded(event.data.object);
         break;
     }
   } catch (err) {

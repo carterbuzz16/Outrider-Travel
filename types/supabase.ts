@@ -247,6 +247,7 @@ export type Database = {
           sms_consent: boolean
           sms_consent_at: string | null
           sms_consent_text_version: string | null
+          stripe_setup_intent_id: string | null
           status: Database["public"]["Enums"]["booking_status"]
           tier_id: string
           total_amount: number
@@ -271,6 +272,7 @@ export type Database = {
           sms_consent?: boolean
           sms_consent_at?: string | null
           sms_consent_text_version?: string | null
+          stripe_setup_intent_id?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
           tier_id: string
           total_amount: number
@@ -295,6 +297,7 @@ export type Database = {
           sms_consent?: boolean
           sms_consent_at?: string | null
           sms_consent_text_version?: string | null
+          stripe_setup_intent_id?: string | null
           status?: Database["public"]["Enums"]["booking_status"]
           tier_id?: string
           total_amount?: number
@@ -339,6 +342,8 @@ export type Database = {
           percent_off: number | null
           tier_id: string | null
           tier_name: string | null
+          trip_ids: string[] | null
+          waives_deposit: boolean
         }
         Insert: {
           active?: boolean
@@ -353,6 +358,8 @@ export type Database = {
           percent_off?: number | null
           tier_id?: string | null
           tier_name?: string | null
+          trip_ids?: string[] | null
+          waives_deposit?: boolean
         }
         Update: {
           active?: boolean
@@ -367,6 +374,8 @@ export type Database = {
           percent_off?: number | null
           tier_id?: string | null
           tier_name?: string | null
+          trip_ids?: string[] | null
+          waives_deposit?: boolean
         }
         Relationships: [
           {
@@ -836,6 +845,13 @@ export type Database = {
         }
         Returns: boolean
       }
+      claim_deposit_waiver: {
+        Args: {
+          p_booking: string
+          p_code: string
+        }
+        Returns: boolean
+      }
       claim_discount_code: {
         Args: {
           p_booking: string
@@ -849,6 +865,14 @@ export type Database = {
           p_booking: string
         }
         Returns: boolean
+      }
+      deposit_waiver_status: {
+        Args: {
+          p_code: string
+          p_trip?: string
+          p_user?: string
+        }
+        Returns: string | null
       }
       discount_code_amount: {
         Args: {

@@ -402,6 +402,102 @@ export async function settleFreeBooking(admin: SupabaseClient<Database>, booking
   await sendEmailSafely(() => sendPenthouseFullEmailsFor(admin, bookingId));
 }
 
+/**
+ * A booking with no deposit (NODEPOSIT, lib/deposit-waiver.ts) has saved its
+ * card. createBooking opened a SetupIntent for it in place of the $100
+ * PaymentIntent; this is settleCheckoutPayment for that intent, with no money:
+ * the card becomes the one the installments come off, the booking moves to
+ * deposit_paid, the whole price is scheduled as the balance, and the
+ * confirmation goes out.
+ *
+ * Called by the webhook (setup_intent.succeeded) and by syncSetupIntentFromStripe
+ * (lib/stripe-sync.ts) from the pay and confirmation pages and the cron, for
+ * when the webhook is late or the endpoint is not subscribed to the event.
+ * Safe to run more than once and at once, for the reasons settleCheckoutPayment
+ * is: the card write is idempotent, scheduling hangs on the conditional move
+ * out of pending, and the confirmation is claimed per booking.
+ *
+ * Only for the card form the booking still asks for: one replaced since (the
+ * traveler switched to paying in full in another tab) saved a card and
+ * nothing more, and confirms nothing.
+ */
+export async function handleSetupIntentSucceeded(setupIntent: Stripe.SetupIntent) {
+  const bookingId = setupIntent.metadata?.bookingId;
+  if (!bookingId || setupIntent.metadata?.kind !== "deposit_waiver") return;
+  if (setupIntent.status !== "succeeded") return;
+
+  const admin = createAdminClient();
+  const { data: booking } = await admin
+    .from("bookings")
+    .select("id, status, trip_id, tier_id, group_code, created_at, stripe_setup_intent_id, tiers(max_capacity, group_exclusive)")
+    .eq("id", bookingId)
+    .maybeSingle();
+  if (!booking) return;
+  if (booking.stripe_setup_intent_id !== setupIntent.id) {
+    console.error(
+      `setup_intent.succeeded ${setupIntent.id} is not booking ${bookingId}'s current card form ` +
+        `(${booking.stripe_setup_intent_id ?? "none"}). A card was saved; nothing was confirmed.`,
+    );
+    return;
+  }
+
+  // The card the cron charges off-session, as settleCheckoutPayment saves a
+  // deposit's. Only while the account still points at the customer the card
+  // was saved to (see there).
+  const userId = setupIntent.metadata.userId;
+  const customerId = typeof setupIntent.customer === "string" ? setupIntent.customer : setupIntent.customer?.id;
+  const paymentMethodId =
+    typeof setupIntent.payment_method === "string" ? setupIntent.payment_method : setupIntent.payment_method?.id;
+  if (userId && customerId && paymentMethodId) {
+    await admin
+      .from("users")
+      .update({ stripe_default_payment_method_id: paymentMethodId })
+      .eq("id", userId)
+      .eq("stripe_customer_id", customerId);
+  }
+
+  if (booking.status === "pending") {
+    // Past its 30-minute hold and its place gone since (lib/stale-checkout.ts).
+    // The pay page and acceptTermsForBooking check this before the card is
+    // saved; this is the last line, for a card saved outside the page. No
+    // money moved, so there is nothing to refund: the booking is let go.
+    if (isStalePending(booking)) {
+      const conflict = await staleConflict(admin, booking);
+      if (conflict) {
+        await admin.from("bookings").update({ status: "cancelled" }).eq("id", bookingId).eq("status", "pending");
+        console.error(
+          `NO-DEPOSIT CHECKOUT RELEASED: ${setupIntent.id} saved a card on booking ${bookingId} after its 30-minute ` +
+            `hold, and its tier is now ${conflict === "claimed" ? "held by another group" : "full"}. Nothing was charged.`,
+        );
+        return;
+      }
+    }
+
+    if (!(await hasAcceptedAll(bookingId))) {
+      console.error(
+        `LEGAL ACCEPTANCE MISSING: no-deposit card ${setupIntent.id} saved on booking ${bookingId} ` +
+          `with no recorded acceptance of the Terms. Confirmed anyway; get the traveler to accept.`,
+      );
+    }
+  }
+
+  // Out of pending once, whoever gets here first, and only that caller
+  // schedules: the whole price, since nothing was paid (scheduleInstallments
+  // takes total minus a $0 deposit).
+  const { data: confirmed } = await admin
+    .from("bookings")
+    .update({ status: "deposit_paid" })
+    .eq("id", bookingId)
+    .eq("status", "pending")
+    .select("id, trip_id, total_amount, deposit_amount")
+    .maybeSingle();
+  if (confirmed) await scheduleInstallments(admin, confirmed);
+
+  const confirmation = await sendConfirmationEmailOnce(admin, bookingId, { afterScheduling: Boolean(confirmed) });
+  if (confirmation === "designed" || confirmation === "plain") await sendEmailSafely(() => sendNewBookingAlert(admin, bookingId));
+  await sendEmailSafely(() => sendPenthouseFullEmailsFor(admin, bookingId));
+}
+
 /** Marks the automatic refunds settleStaleCheckout makes, so a redelivery can find them. */
 const STALE_CHECKOUT_REFUND_REASON = "stale_checkout";
 

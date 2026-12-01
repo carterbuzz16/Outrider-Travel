@@ -71,6 +71,13 @@ export const CHECKOUT_ERRORS = {
     "We couldn't find that ambassador code. Check it with whoever sent you, or leave Referred by empty. Nothing was charged.",
   // lib/signup-deadline.ts: the deadline passed while the form was open.
   signups_closed: "Booking for that week has closed. Nothing was charged.",
+  // lib/deposit-waiver.ts: a no-deposit code (NODEPOSIT) that cannot be used
+  // here. The traveler comes back without it, on the usual $100 deposit, and
+  // can carry on. Kept in step with WAIVER_REFUSED there.
+  deposit_code_expired: "That no-deposit code has expired. The $100 deposit applies. Nothing was charged.",
+  deposit_code_trip: "That no-deposit code is for spring break only. The $100 deposit applies. Nothing was charged.",
+  deposit_code_used: "That no-deposit code has been used up. The $100 deposit applies. Nothing was charged.",
+  deposit_code_invalid: "That no-deposit code didn't work. The $100 deposit applies. Nothing was charged.",
 } as const;
 
 export type CheckoutErrorCode = keyof typeof CHECKOUT_ERRORS | "tier_claimed";

@@ -1201,7 +1201,7 @@ const answers = (trips: PublicTrip[]): { q: string; a: React.ReactNode }[] => [
   },
   {
     q: "How big is the group?",
-    a: "Up to 100 in December and 50 in January, set before the trip goes on sale. Rooms are shared by four or by two, and a penthouse holds eight.",
+    a: "Up to 50 in January, set before the trip went on sale. Rooms are shared by four or by two, and a penthouse holds eight.",
   },
   {
     q: "How does paying work?",

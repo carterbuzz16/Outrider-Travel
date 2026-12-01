@@ -49,6 +49,7 @@ export default function AuthorizeCharge({
   scheduled = [],
   withTerms = false,
   tripTerms,
+  noDeposit = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -61,6 +62,11 @@ export default function AuthorizeCharge({
   withTerms?: boolean;
   /** Agree to these instead, on a trip that has its own. Only with `withTerms`. */
   tripTerms?: TripTerms;
+  /**
+   * A booking with no deposit (lib/deposit-waiver.ts): nothing is charged
+   * today, so the box authorizes saving the card and the later charges only.
+   */
+  noDeposit?: boolean;
 }) {
   const onPlan = scheduled.length > 0;
   const amount = <span className="tabular-nums text-[--text]">{amountLabel}</span>;
@@ -75,7 +81,13 @@ export default function AuthorizeCharge({
             trip terms
           </Link>
           .{" "}
-          {onPlan ? (
+          {onPlan && noDeposit ? (
+            <>
+              I authorize Outrider to save this card, charging nothing today, and to charge the balance to
+              it automatically, without asking me again, on the dates shown on this page:{" "}
+              <span className="tabular-nums text-[--text]">{listCharges(scheduled)}</span>.
+            </>
+          ) : onPlan ? (
             <>
               I authorize Outrider to charge {amount} to this card today as my deposit, and to charge the
               balance to the same card automatically, without asking me again, on the dates shown on this
@@ -109,7 +121,13 @@ export default function AuthorizeCharge({
           , and{" "}
         </>
       )}
-      {onPlan ? (
+      {onPlan && noDeposit ? (
+        <>
+          I authorize Outrider to save this card, charging nothing today, and to charge the balance to
+          it automatically, without asking me again, on the dates shown on this page:{" "}
+          <span className="tabular-nums text-[--text]">{listCharges(scheduled)}</span>, and I have read the{" "}
+        </>
+      ) : onPlan ? (
         <>
           I authorize Outrider to charge {amount} to this card today as my
           deposit, and to charge the balance to the same card automatically, without asking me

@@ -2,7 +2,12 @@ import "server-only";
 import type Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { handlePaymentIntentFailed, handlePaymentIntentSucceeded, paymentKindOf } from "@/lib/payments";
+import {
+  handlePaymentIntentFailed,
+  handlePaymentIntentSucceeded,
+  handleSetupIntentSucceeded,
+  paymentKindOf,
+} from "@/lib/payments";
 
 /*
  * -- Catching up with Stripe when the webhook does not come ---------------------
@@ -179,6 +184,68 @@ export async function syncStalePayments({ days = 3 }: { days?: number } = {}): P
     return stale.length;
   } catch (err) {
     console.error(`syncStalePayments: ${err instanceof Error ? err.message : err}`);
+    return 0;
+  }
+}
+
+/*
+ * -- The same for a booking with no deposit (lib/deposit-waiver.ts) ------------
+ *
+ * Its card form is a SetupIntent, and the webhook only hears of it if the
+ * Stripe endpoint is subscribed to setup_intent.succeeded. So the pay and
+ * confirmation pages ask Stripe directly, as they do for a deposit, and the
+ * cron sweeps the last few days for any that saved a card while the booking
+ * still says pending.
+ */
+
+/** Settles one SetupIntent from Stripe's answer. Never throws; null if it could not be read. */
+export async function syncSetupIntentFromStripe(
+  intentOrId: string | Stripe.SetupIntent,
+): Promise<Stripe.SetupIntent | null> {
+  let setupIntent: Stripe.SetupIntent;
+  try {
+    setupIntent = typeof intentOrId === "string" ? await getStripe().setupIntents.retrieve(intentOrId) : intentOrId;
+  } catch (err) {
+    console.error(`syncSetupIntentFromStripe: could not read ${intentOrId}: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
+  try {
+    if (setupIntent.status === "succeeded") await handleSetupIntentSucceeded(setupIntent);
+  } catch (err) {
+    console.error(`syncSetupIntentFromStripe: handling ${setupIntent.id} failed: ${err instanceof Error ? err.message : err}`);
+  }
+  return setupIntent;
+}
+
+/** The cron's sweep for no-deposit card forms that succeeded on a booking still pending. */
+export async function syncStaleSetupIntents({ days = 3 }: { days?: number } = {}): Promise<number> {
+  try {
+    const admin = createAdminClient();
+    const recent = await getStripe()
+      .setupIntents.list({ created: { gte: Math.floor(Date.now() / 1000) - days * 24 * 60 * 60 }, limit: 100 })
+      .autoPagingToArray({ limit: SWEEP_MAX_INTENTS });
+    const succeeded = recent.filter(
+      (si) => si.status === "succeeded" && si.metadata?.kind === "deposit_waiver" && si.metadata.bookingId,
+    );
+    if (succeeded.length === 0) return 0;
+
+    const { data: pending } = await admin
+      .from("bookings")
+      .select("stripe_setup_intent_id")
+      .eq("status", "pending")
+      .in(
+        "stripe_setup_intent_id",
+        succeeded.map((si) => si.id),
+      );
+    const unsettled = new Set((pending ?? []).map((b) => b.stripe_setup_intent_id));
+    const stale = succeeded.filter((si) => unsettled.has(si.id));
+    for (const si of stale) await syncSetupIntentFromStripe(si);
+    if (stale.length > 0) {
+      console.error(`syncStaleSetupIntents: settled ${stale.length} no-deposit booking(s) whose webhook never arrived`);
+    }
+    return stale.length;
+  } catch (err) {
+    console.error(`syncStaleSetupIntents: ${err instanceof Error ? err.message : err}`);
     return 0;
   }
 }
