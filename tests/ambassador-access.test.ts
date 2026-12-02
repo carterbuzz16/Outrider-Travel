@@ -327,9 +327,10 @@ test("rankings count per program", () => {
   assert.deepEqual(spring.leaderboard.you, { rank: 1, of: 2 });
 });
 
-test("spring break offers no credit, no held spot and no free trip already picked", () => {
+test("spring break credits $100 a paid friend, with no held spot and no free trip already picked", () => {
   const spring = viewOn(SPRING_BREAK_2027);
-  assert.equal(spring.credit, 0);
+  // Carter, 2 December 2026: $100 off their own trip for every friend paid in full.
+  assert.equal(spring.credit, 100);
   assert.equal(spring.hold, null);
   assert.equal(spring.rewards.picked, null);
   // Telluride's stay where they were.

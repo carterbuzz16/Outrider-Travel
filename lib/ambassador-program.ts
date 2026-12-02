@@ -30,13 +30,17 @@ import {
  *
  * Spring break 2027 at Zemi Miches (3 November 2026). Carter's words: "Ten
  * friends and your trip is free." Released Telluride ambassadors keep the
- * portal for it. Nothing else about it is decided, so nothing else is promised:
- * no per-friend credit, no held spot, no pick of a week (lib/ambassador-rules.ts
+ * portal for it. No held spot and no pick of a week (lib/ambassador-rules.ts
  * and the dashboard read those from here), and a friend counts by their own
- * week's booking close, which is itself a placeholder until Carter confirms it
- * (lib/signup-deadline.ts). Still to decide: the credit, a held spot, the
- * paid-by date, which week a free trip is for, and whether everyone moves over
- * automatically. Today everyone with the portal sees it and agrees on their own.
+ * week's booking close (lib/signup-deadline.ts), after the January 8 balance.
+ *
+ * 2 December 2026, Carter: $100 off the ambassador's own trip for every friend
+ * who books with their code and pays in full; ten paid friends and their own
+ * spot is free. Every ambassador is in automatically, with no agreement to
+ * accept and nothing to join: the dashboard shows spring break first, from the
+ * share link (/sb/CODE, lib/referral-cookie.ts) down, for everyone with the
+ * portal. The agreement below stays as the record of what early acceptances
+ * read, and is no longer asked of anyone.
  *
  * One ambassador, one code, both programs (3 November 2026). ambassadors.program
  * holds one value and Telluride sells beside spring break until it closes, so a
@@ -234,7 +238,9 @@ export const SPRING_BREAK_2027: AmbassadorProgram = {
   name: "Spring break",
   nameInSentence: "spring break",
   goal: SPRING_BREAK_GOAL,
-  perFriendCredit: 0,
+  // Carter, 2 December 2026: "$100 off the ambassador's own trip for every friend
+  // who books with their code and pays in full."
+  perFriendCredit: 100,
   heldSpots: false,
   signupDeadline: SPRING_BREAK_LAST_CLOSE,
   signupDeadlineLabel: labelFor(SPRING_BREAK_LAST_CLOSE),

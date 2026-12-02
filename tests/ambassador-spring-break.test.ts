@@ -31,9 +31,10 @@ test("the program says what Carter decided and leaves the rest out", () => {
   assert.equal(SPRING_BREAK_2027.releasedKeepAccess, true);
   assert.equal(SPRING_BREAK_2027.agreement.version, "spring-break-2027.1");
   assert.equal(SPRING_BREAK_2027.agreement.slug, TELLURIDE_2026.agreement.slug);
-  // Not decided, so nothing is promised.
-  assert.equal(SPRING_BREAK_2027.perFriendCredit, 0);
-  assert.equal(friendCredit(SPRING_BREAK_2027, 9), 0);
+  // Carter, 2 December 2026: $100 off their own trip per friend paid in full; at 10 it is free.
+  assert.equal(SPRING_BREAK_2027.perFriendCredit, 100);
+  assert.equal(friendCredit(SPRING_BREAK_2027, 9), 900);
+  assert.equal(friendCredit(SPRING_BREAK_2027, 10), 0);
   assert.equal(SPRING_BREAK_2027.heldSpots, false);
   assert.equal(SPRING_BREAK_2027.freeTrip.picksWeek, false);
 });

@@ -612,6 +612,36 @@ export const AMBASSADOR_PORTAL = {
   scriptsTitle: "Scripts",
   faqTitle: "Questions",
   help: "Anything else, message us in the GroupMe.",
+  /*
+   * Spring break, at the top of the dashboard (Carter, 2 December 2026): the link
+   * to text, a text ready to send, the count and what it has earned, friends, and
+   * their own trip. Short declaratives, no exclamation points. The text to send is
+   * the spring break "Text a friend" script below, with the share link in it.
+   */
+  springBreak: {
+    label: "Spring break",
+    paidOf: (goal: number) => `of ${goal} friends paid`,
+    earned: (amount: string) => `${amount} earned`,
+    creditLine: (perFriend: string, goal: number) =>
+      `${perFriend} off your own trip for every friend who pays in full. Bring ${goal} and it’s free.`,
+    free: "Your trip is free.",
+    linkTitle: "Your link",
+    linkNote: "Text it to friends. It remembers you for 30 days, so nobody types a code.",
+    copyLink: "Copy link",
+    messageTitle: "Text to send",
+    copyMessage: "Copy text",
+    friendsTitle: "Friends",
+    friendsLine: (booked: number, paid: number) => `${booked} booked, ${paid} paid. Pending until paid in full.`,
+    friendsEmpty: "No one has booked through you yet. Send your link to the group chat.",
+    paid: "Paid",
+    pending: "Pending",
+    ownTitle: "Your trip",
+    ownBooked: (week: string, paidInFull: boolean) =>
+      `Booked, ${week} week. ${paidInFull ? "Paid in full." : "Balance still to pay."}`,
+    ownNotBooked: "Not booked yet.",
+    ownBook: "Book your spot",
+    closed: "Spring break bookings are closed.",
+  },
   // By program id (lib/ambassador-program.ts).
   scripts: {
     "telluride-2026": [

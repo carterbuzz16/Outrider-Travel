@@ -21,6 +21,7 @@ import {
   type PublicTier,
   type PublicTrip,
 } from "@/lib/trips";
+import InvitedBy from "./InvitedBy";
 import { springBreakPreview } from "./preview";
 
 /*
@@ -459,6 +460,8 @@ export default async function SpringBreakPage() {
             className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[22rem] bg-gradient-to-t from-[rgb(31_26_23_/_0.84)] via-[rgb(31_26_23_/_0.66)] via-50% to-transparent md:h-[72%]"
           />
           <div className="shell pb-8 pt-40 md:pb-16">
+            {/* Only for a visitor who came in on an ambassador's link. */}
+            <InvitedBy />
             <Logo variant="beach-club" className="mb-5 w-full max-w-[17rem] text-[--text] md:mb-7 md:max-w-[22rem]" />
             <h1 className="m-0 whitespace-nowrap font-display text-[length:min(13vw,11.4rem)] font-extrabold uppercase leading-[0.92] tracking-display text-[--text]">
               {SPRING_BREAK.headline}

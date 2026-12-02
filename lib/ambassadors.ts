@@ -6,8 +6,17 @@ import { CHECKOUT_SANDBOX, isTestTrip } from "@/lib/booking-window";
 import type { AttributionSource } from "@/lib/discount-codes";
 import { OLD_DECEMBER_DATES } from "@/lib/installments";
 import { tierDisplayName } from "@/lib/tier-display";
-import { PROGRAMS, TELLURIDE_2026, programFor, programForDeparture } from "@/lib/ambassador-program";
-import { classifyFriend, isTestEmail, tallyProgram, utcMs, type ProgramTally } from "@/lib/ambassador-rules";
+import { PROGRAMS, SPRING_BREAK_2027, TELLURIDE_2026, programFor, programForDeparture } from "@/lib/ambassador-program";
+import {
+  buildSpringBreakView,
+  classifyFriend,
+  isTestEmail,
+  tallyProgram,
+  utcMs,
+  type ProgramTally,
+  type SpringBreakTraveler,
+  type SpringBreakView,
+} from "@/lib/ambassador-rules";
 
 type Admin = SupabaseClient<Database>;
 type BookingStatus = Database["public"]["Enums"]["booking_status"];
@@ -81,7 +90,7 @@ type BookingJoin = {
   deposit_amount: number;
   created_at: string;
   ambassador_hold: boolean;
-  users: { email: string; name: string | null } | null;
+  users: { id: string; email: string; name: string | null } | null;
   trips: { id: string; name: string; start_date: string } | null;
   tiers: { id: string; name: string } | null;
   payments: LedgerPayment[];
@@ -89,13 +98,15 @@ type BookingJoin = {
 };
 
 const BOOKING_JOIN =
-  "id, status, total_amount, deposit_amount, created_at, ambassador_hold, users(email, name), trips(id, name, start_date), tiers(id, name), payments(id, amount, status, scheduled_date, attempt_count, paid_at), discount_redemptions(code, kind, amount)";
+  "id, status, total_amount, deposit_amount, created_at, ambassador_hold, users(id, email, name), trips(id, name, start_date), tiers(id, name), payments(id, amount, status, scheduled_date, attempt_count, paid_at), discount_redemptions(code, kind, amount)";
 
 export type AmbassadorBooking = {
   id: string;
   status: BookingStatus;
   traveler: string;
   email: string | null;
+  /** The traveler's account, to tell an ambassador's own booking from a friend's. */
+  userId: string | null;
   tripName: string;
   tripStart: string | null;
   /** The program this booking counts under: the one that names its departure. */
@@ -199,6 +210,7 @@ function toBooking(
     status: b.status,
     traveler: b.users?.name?.trim() || b.users?.email || "Unknown",
     email: b.users?.email ?? null,
+    userId: b.users?.id ?? null,
     tripName: b.trips?.name ?? "Unknown trip",
     tripStart: b.trips?.start_date ?? null,
     programId: program.id,
@@ -314,6 +326,44 @@ export async function loadAmbassadors(admin: Admin, code?: string): Promise<Amba
   });
 
   return ambassadors.sort((a, b) => b.paidInFull - a.paidInFull || b.depositOnly - a.depositOnly || a.name.localeCompare(b.name));
+}
+
+/**
+ * Every live booking on a spring break week (deposit in or paid in full), with
+ * whose account it is, for finding each ambassador's own trip
+ * (buildSpringBreakView). The weeks are the program's own start dates, so the
+ * [seed] test weeks are read too and dropped there unless on a sandbox build.
+ * Empty on a failed read: nobody is then shown as booked, which the page
+ * corrects on its next load.
+ */
+export async function loadSpringBreakTravelers(admin: Admin): Promise<SpringBreakTraveler[]> {
+  const { data, error } = await admin
+    .from("bookings")
+    .select("status, users(id, email), trips!inner(name, start_date)")
+    .in("status", ["deposit_paid", "paid_in_full"])
+    .in("trips.start_date", Object.keys(SPRING_BREAK_2027.departures));
+  if (error) {
+    console.error(`loadSpringBreakTravelers: ${error.code} ${error.message}`);
+    return [];
+  }
+  return (data ?? []).map((b) => ({
+    userId: b.users?.id ?? null,
+    email: b.users?.email ?? null,
+    status: b.status,
+    tripStart: b.trips.start_date,
+    isTest: isTestTrip(b.trips.name) || isTestEmail(b.users?.email),
+  }));
+}
+
+/** One ambassador's spring break (lib/ambassador-rules.ts has the rule), from what the loaders above read. */
+export function springBreakViewFor(ambassador: Ambassador, travelers: readonly SpringBreakTraveler[]): SpringBreakView {
+  return buildSpringBreakView(
+    { name: ambassador.name, code: ambassador.code, userId: ambassador.userId, email: ambassador.email },
+    ambassador.bookings,
+    travelers,
+    SPRING_BREAK_2027,
+    CHECKOUT_SANDBOX,
+  );
 }
 
 export type OldScheduleBooking = {

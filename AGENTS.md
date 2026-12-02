@@ -129,6 +129,15 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   ones included, only credits the ambassador there (`lookupReferralFor` in
   `lib/referral.ts`; `/spring-break?ref=` links via `isSpringBreakPath`). Offering a
   spring break discount later is a code change, not just a new row in `discount_codes`.
+- **Ambassadors on spring break** (Carter, 2 Dec 2026): no agreement, nothing to join.
+  Each ambassador's share link is `/sb/CODE` (`app/sb/[code]/route.ts`): it sets the
+  same 30-day `outrider_ref` cookie as `?ref=`, plus `outrider_ref_by` (first name only,
+  readable by the page) for "Invited by Olivia." on /spring-break, then redirects there.
+  The dashboard opens on a spring break section for everyone with the portal; Telluride
+  sits below it, unchanged. $100 off the ambassador's own trip per friend paid in full,
+  free at 10 (`SPRING_BREAK_2027`). A friend is booked once deposit_paid, paid once
+  paid_in_full; the ambassador's own booking is never a friend (`buildSpringBreakView`).
+  Carter's list is /admin/ambassadors/spring-break.
 - **No-deposit codes** (NODEPOSIT, 1 Dec 2026, `lib/deposit-waiver.ts`): a `discount_codes`
   row with `waives_deposit` and `trip_ids` (the two spring break weeks), never a discount
   and never an ambassador's credit. On the deposit plan the booking writes `deposit_amount`

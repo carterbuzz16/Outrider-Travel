@@ -25,6 +25,43 @@ export const REFERRAL_COOKIE_OPTIONS = {
   maxAge: REFERRAL_MAX_AGE_SECONDS,
 };
 
+/*
+ * Who sent them, for "Invited by Olivia." on /spring-break (2 December 2026).
+ * Set beside the referral cookie, always with it and for as long, holding the
+ * ambassador's first name and nothing else. The page is cached for everyone, so
+ * the line is drawn in the browser, which is why this one is readable by page
+ * script. It never decides a credit: checkout reads the code from the httpOnly
+ * cookie above, and this is only ever shown.
+ */
+export const REFERRAL_NAME_COOKIE = "outrider_ref_by";
+
+export const REFERRAL_NAME_COOKIE_OPTIONS = {
+  ...REFERRAL_COOKIE_OPTIONS,
+  httpOnly: false,
+};
+
+/**
+ * The part of an ambassador's name a stranger's browser is told: the first word,
+ * letters only, capped, so "Olivia Adams" is "Olivia". Null when nothing is left.
+ * The page runs the same rule again on what it reads back.
+ */
+export function referralFirstName(name: unknown): string | null {
+  if (typeof name !== "string") return null;
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const letters = first.replace(/[^\p{L}\p{M}'-]/gu, "").replace(/^['-]+|['-]+$/g, "").slice(0, 24);
+  return letters.length > 0 ? letters.charAt(0).toUpperCase() + letters.slice(1) : null;
+}
+
+/**
+ * An ambassador's spring break share link, as a path (2 December 2026): short
+ * enough to text, /sb/ADAMS. app/sb/[code]/route.ts remembers the ambassador
+ * and sends the visitor on to /spring-break. Spring break only: Telluride's
+ * links stay /telluride?ref=.
+ */
+export function shareLinkPath(code: string): string {
+  return `/sb/${code.toUpperCase()}`;
+}
+
 /**
  * A code as discount_codes stores it, by the same rule as
  * normalizeDiscountCode (lib/discount-codes.ts), so ?ref=stein, ?ref=Stein

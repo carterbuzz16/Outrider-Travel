@@ -448,6 +448,127 @@ export function buildPortalView(
   };
 }
 
+/* -- spring break, at the top of the dashboard ------------------------------------- */
+
+/** One friend on an ambassador's spring break list: a first name, the week, paid or not. */
+export type SpringBreakFriend = { name: string; week: string; paid: boolean };
+
+/**
+ * An ambassador's spring break, as the top of their dashboard shows it and the
+ * admin list counts it (2 December 2026). No agreement stands in front of it:
+ * every ambassador's code counts here from the first booking.
+ */
+export type SpringBreakView = {
+  firstName: string;
+  code: string;
+  goal: number;
+  /** Friends booked: a live booking with their code, deposit in or paid in full. */
+  booked: number;
+  /** Friends paid in full, the ones that count. */
+  paid: number;
+  /** $100 per friend paid (the program's perFriendCredit), off their own trip. */
+  earned: number;
+  /** Paid friends have reached the goal: their own spot is free. */
+  free: boolean;
+  friends: SpringBreakFriend[];
+  /** Their own spring break booking, if they have one. */
+  own: { booked: boolean; paidInFull: boolean; week: string | null };
+  updatedAt: string;
+};
+
+/** A booking credited to the ambassador, as lib/ambassadors.ts loads it. */
+export type SpringBreakCredit = {
+  status: BookingStatus;
+  traveler: string;
+  email: string | null;
+  userId: string | null;
+  tripStart: string | null;
+  programId: string;
+  counts: boolean;
+  isHold: boolean;
+  isTest: boolean;
+  refunded: boolean;
+};
+
+/** A live booking on a spring break week, for finding an ambassador's own. */
+export type SpringBreakTraveler = {
+  userId: string | null;
+  email: string | null;
+  status: BookingStatus;
+  tripStart: string | null;
+  isTest: boolean;
+};
+
+/** Whether a booking is the ambassador's own: their account, or their address. */
+export function isOwnBooking(
+  booking: { userId: string | null; email: string | null },
+  self: { userId: string | null; email: string | null },
+): boolean {
+  if (self.userId && booking.userId === self.userId) return true;
+  const mine = self.email?.trim().toLowerCase();
+  return Boolean(mine) && booking.email?.trim().toLowerCase() === mine;
+}
+
+/**
+ * The rule (Carter, 2 December 2026): count only bookings on the spring break
+ * weeks that carry the ambassador's code and are not cancelled; each is pending
+ * until it is paid in full. On top of that, as Telluride already does: a checkout
+ * never finished is not a booking yet, a held or refunded one is nothing, test
+ * data counts only on a sandbox build, and the ambassador's own booking, even
+ * made through their own link, is their trip and not a friend. "Paid" is
+ * classifyFriend's count, so it is the same number the admin page and the
+ * leaderboard read.
+ */
+export function buildSpringBreakView(
+  ambassador: { name: string; code: string; userId: string | null; email: string | null },
+  credits: readonly SpringBreakCredit[],
+  travelers: readonly SpringBreakTraveler[],
+  program: AmbassadorProgram,
+  sandbox = false,
+  now: Date = new Date(),
+): SpringBreakView {
+  const live = (status: BookingStatus) => status === "deposit_paid" || status === "paid_in_full";
+  const friends = credits
+    .filter(
+      (b) =>
+        b.programId === program.id &&
+        live(b.status) &&
+        !b.isHold &&
+        !b.refunded &&
+        (!b.isTest || sandbox) &&
+        !isOwnBooking(b, ambassador),
+    )
+    // First name only (Carter's brief), so an email or a surname never reaches the page.
+    .map((b) => ({
+      name: shortName(b.traveler, "").split(" ")[0] || "A friend",
+      week: departureLabel(program, b.tripStart),
+      paid: b.counts,
+    }))
+    // Paid first, then by name, so the list reads the way the count does.
+    .sort((x, y) => Number(y.paid) - Number(x.paid) || x.name.localeCompare(y.name));
+
+  const own = travelers
+    .filter((t) => live(t.status) && (!t.isTest || sandbox) && programForDeparture(t.tripStart).id === program.id)
+    .filter((t) => isOwnBooking(t, ambassador))
+    .sort((x, y) => Number(y.status === "paid_in_full") - Number(x.status === "paid_in_full"))[0];
+
+  const paid = friends.filter((f) => f.paid).length;
+  return {
+    firstName: firstName(ambassador.name),
+    code: ambassador.code,
+    goal: program.goal,
+    booked: friends.length,
+    paid,
+    earned: paid * program.perFriendCredit,
+    free: paid >= program.goal,
+    friends,
+    own: own
+      ? { booked: true, paidInFull: own.status === "paid_in_full", week: departureLabel(program, own.tripStart) }
+      : { booked: false, paidInFull: false, week: null },
+    updatedAt: now.toISOString(),
+  };
+}
+
 /** The longest announcement, matching the table's CHECK (ambassador_portal migration). */
 export const ANNOUNCEMENT_MAX = 600;
 
