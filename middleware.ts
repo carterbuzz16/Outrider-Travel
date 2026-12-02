@@ -133,10 +133,14 @@ export async function middleware(request: NextRequest) {
   const response = await route(request);
   if (referral) {
     response.cookies.set(REFERRAL_COOKIE, referral.code, REFERRAL_COOKIE_OPTIONS);
-    // The first name for "Invited by" on /spring-break goes with the code it
-    // belongs to, or goes, so it can never name an earlier ambassador.
-    if (referral.firstName) response.cookies.set(REFERRAL_NAME_COOKIE, referral.firstName, REFERRAL_NAME_COOKIE_OPTIONS);
-    else response.cookies.delete(REFERRAL_NAME_COOKIE);
+    // "Invited by" is for arriving on /spring-break from the link, once
+    // (lib/referral-cookie.ts). Anywhere else, or with no name, any earlier one
+    // goes, so it can never name an ambassador who isn't the latest.
+    if (referral.firstName && isSpringBreakPath(request.nextUrl.pathname)) {
+      response.cookies.set(REFERRAL_NAME_COOKIE, referral.firstName, REFERRAL_NAME_COOKIE_OPTIONS);
+    } else {
+      response.cookies.delete(REFERRAL_NAME_COOKIE);
+    }
   }
   return response;
 }

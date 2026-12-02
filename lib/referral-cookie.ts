@@ -27,17 +27,26 @@ export const REFERRAL_COOKIE_OPTIONS = {
 
 /*
  * Who sent them, for "Invited by Olivia." on /spring-break (2 December 2026).
- * Set beside the referral cookie, always with it and for as long, holding the
- * ambassador's first name and nothing else. The page is cached for everyone, so
- * the line is drawn in the browser, which is why this one is readable by page
+ * Set by an ambassador's spring break link beside the referral cookie, holding
+ * the ambassador's first name and nothing else. The page is cached for everyone,
+ * so the line is drawn in the browser, which is why this one is readable by page
  * script. It never decides a credit: checkout reads the code from the httpOnly
  * cookie above, and this is only ever shown.
+ *
+ * Shown once, on arrival from the link, and never again (Carter, 2 December
+ * 2026: it showed "every time you go back to the page, even without /adams in
+ * the URL"). So it lives only long enough to cover the redirect and the page
+ * load, and the page clears it the moment it shows the line (InvitedBy.tsx).
+ * The credit itself is the 30-day cookie above, untouched by any of this.
  */
 export const REFERRAL_NAME_COOKIE = "outrider_ref_by";
+
+export const REFERRAL_NAME_MAX_AGE_SECONDS = 5 * 60;
 
 export const REFERRAL_NAME_COOKIE_OPTIONS = {
   ...REFERRAL_COOKIE_OPTIONS,
   httpOnly: false,
+  maxAge: REFERRAL_NAME_MAX_AGE_SECONDS,
 };
 
 /**

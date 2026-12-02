@@ -125,8 +125,17 @@ test("the inviter's first name rides beside the code, readable by the page, and 
   assert.match(name!, /^outrider_ref_by=Olivia;/);
   assert.doesNotMatch(name!, /Adams/);
   assert.doesNotMatch(name!, /HttpOnly/i);
-  assert.match(name!, /Max-Age=2592000/);
+  // Long enough for the redirect and the page load, then the page clears it:
+  // "Invited by" is for arriving from the link, not every visit after.
+  assert.match(name!, /Max-Age=300/);
   assert.match(cookies.find((c) => c.startsWith("outrider_ref="))!, /HttpOnly/i);
+
+  // Off spring break the link still credits, but names nobody.
+  const telluride = await middleware(request("/telluride?ref=adams"));
+  assert.match(telluride.headers.get("set-cookie") ?? "", /outrider_ref=ADAMS/);
+  const elsewhere = telluride.headers.getSetCookie().find((c) => c.startsWith("outrider_ref_by="));
+  assert.ok(elsewhere);
+  assert.match(elsewhere!, /Expires=Thu, 01 Jan 1970|Max-Age=0/);
 
   // A row with no name clears an earlier ambassador's, so it never names the wrong one.
   const bare = await middleware(request("/spring-break?ref=noname"));

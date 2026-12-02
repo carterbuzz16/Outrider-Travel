@@ -4,11 +4,15 @@ import { useEffect, useState } from "react";
 import { REFERRAL_NAME_COOKIE, referralFirstName } from "@/lib/referral-cookie";
 
 /*
- * "Invited by Olivia." on /spring-break, for a visitor who came in on an
+ * "Invited by Olivia." on /spring-break, for a visitor arriving from an
  * ambassador's link (Carter, 2 December 2026). The page is cached and the same
- * for everyone, so the name is read here, in the browser, from the cookie the
- * link set beside the referral (lib/referral-cookie.ts). Nothing renders on the
- * server or for anyone without the cookie.
+ * for everyone, so the name is read here, in the browser, from the short-lived
+ * cookie the link set beside the referral (lib/referral-cookie.ts). Nothing
+ * renders on the server or for anyone without the cookie.
+ *
+ * Once only: the cookie is cleared as soon as the line is shown, so coming back
+ * to the page later shows no line, while the 30-day credit stays exactly as it
+ * was (Carter: it showed "every time you go back to the page").
  *
  * It sits above the lock-up in a masthead that is pinned to the bottom of the
  * screen, so appearing after load moves nothing else. A solid spring break chip
@@ -24,6 +28,8 @@ export default function InvitedBy() {
       .find((c) => c.startsWith(`${REFERRAL_NAME_COOKIE}=`))
       ?.slice(REFERRAL_NAME_COOKIE.length + 1);
     if (!raw) return;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${REFERRAL_NAME_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${secure}`;
     try {
       setName(referralFirstName(decodeURIComponent(raw)));
     } catch {

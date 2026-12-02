@@ -132,7 +132,9 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
 - **Ambassadors on spring break** (Carter, 2 Dec 2026): no agreement, nothing to join.
   Each ambassador's share link is `/sb/CODE` (`app/sb/[code]/route.ts`): it sets the
   same 30-day `outrider_ref` cookie as `?ref=`, plus `outrider_ref_by` (first name only,
-  readable by the page) for "Invited by Olivia." on /spring-break, then redirects there.
+  readable by the page, 5 minutes) for "Invited by Olivia." on /spring-break, then redirects
+  there. The line shows once, on arrival, and the page clears that cookie (Carter: not
+  "every time you go back to the page"); the 30-day credit is untouched.
   The dashboard opens on a Spring break tab for everyone with the portal; Ski (Telluride's
   dashboard, unchanged) is the other tab. **Beach Club surfaces for ambassadors have no
   club blue and no espresso blocks** (Carter: "That's all ski."), **and orange is only an
