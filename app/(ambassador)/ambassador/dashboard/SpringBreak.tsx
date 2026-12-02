@@ -9,11 +9,12 @@ import CopyValue from "./CopyValue";
 const COPY = AMBASSADOR_PORTAL.springBreak;
 
 /*
- * Spring break, at the top of the dashboard (Carter, 2 December 2026). Every
+ * Spring break, the dashboard's first tab (Carter, 2 December 2026). Every
  * ambassador with the portal sees it, with no agreement in front of it: the
- * count and what it has earned on the spring break orange, then on the page's
- * own ground the link to text, a text ready to send, their friends, and their
- * own trip. Telluride's dashboard follows underneath, as it was.
+ * count and what it has earned, the link to text, a text ready to send, their
+ * friends, and their own trip. All of it on the Beach Club's orange
+ * (.scheme-beach-club, set by TripTabs), with paper for the filled button and
+ * the lit bars, and never club blue or an espresso block: "That's all ski."
  *
  * The numbers are rendered by the server (page.tsx), then refreshed from
  * /api/ambassador/spring-break once a minute while the tab is visible and again
@@ -89,13 +90,15 @@ export default function SpringBreak({
 
   return (
     <section aria-labelledby="spring-break-title">
-      {/* The count, on spring break's own orange: short lines only. Deep espresso
-          on it measures 4.7:1 (app/globals.css, .scheme-spring). */}
-      <div className="scheme-spring scheme-paint">
-        <div className="shell-narrow pb-9 pt-8 md:pb-12 md:pt-12">
-          <h2 id="spring-break-title" className="t-rule-label text-[--text]">
+      {/* The count: short lines only. Deep espresso on the orange measures 4.7:1
+          (app/globals.css, .scheme-beach-club). */}
+      <div>
+        <div className="shell-narrow pb-6 pt-8 md:pb-8 md:pt-12">
+          {/* The tab above already says spring break. */}
+          <h2 id="spring-break-title" className="sr-only">
             {COPY.label}
           </h2>
+          <p className="t-rule-label text-[--text]">Hi, {view.firstName}</p>
           <p
             className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1"
             aria-live="polite"
@@ -130,7 +133,7 @@ export default function SpringBreak({
         </div>
       </div>
 
-      <div className="shell-narrow flex flex-col gap-10 py-10 md:py-12">
+      <div className="shell-narrow flex flex-col gap-10 pb-10 pt-4 md:pb-12">
         {closed ? (
           <p className="t-body text-[--text-secondary]">{COPY.closed}</p>
         ) : (
@@ -174,7 +177,13 @@ export default function SpringBreak({
                     <span className="block truncate font-body text-body text-[--text]">{f.name}</span>
                     <span className="block font-body text-body-s text-[--text-secondary]">{f.week} week</span>
                   </span>
-                  <span className={cn("t-micro shrink-0 text-right", f.paid ? "text-[--accent]" : "text-[--text-secondary]")}>
+                  <span
+                    className={cn(
+                      "t-micro shrink-0 text-right",
+                      // Paid is the one that counts: a paper chip, so it reads at a glance.
+                      f.paid ? "bg-[--accent-solid] px-2.5 py-1.5 text-[--accent-contrast]" : "text-[--text]",
+                    )}
+                  >
                     {f.paid ? COPY.paid : COPY.pending}
                   </span>
                 </li>

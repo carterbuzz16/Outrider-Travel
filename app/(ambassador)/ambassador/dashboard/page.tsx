@@ -26,6 +26,7 @@ import AnnouncementBar from "./AnnouncementBar";
 import type { ProgramFacts } from "./LiveDashboard";
 import { Agreement, DashboardBody, NotAmbassador, programFacts, type ProgramScreen } from "./parts";
 import SpringBreak from "./SpringBreak";
+import TripTabs from "./TripTabs";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -50,12 +51,14 @@ export const dynamic = "force-dynamic";
  * and spring break sat behind an agreement of its own.
  *
  * Spring break first, for everyone (Carter, 2 December 2026: "no terms to
- * accept, no sign-up step"). It is a section at the top of Home (SpringBreak.tsx):
- * the share link, a text to send, the count, friends and their own trip, loaded
- * for every ambassador with the portal whether or not they ever agreed to
- * anything. Telluride follows underneath exactly as it was, its agreement
- * included, until it has closed and they never agreed to it, when the page is
- * spring break alone. ?program= still names Telluride's panel and nothing else.
+ * accept, no sign-up step"; "Spring Break is the thing that people need to see
+ * now. Ski is kind of already done"). Two tabs, Spring break and Ski (TripTabs).
+ * Spring break (SpringBreak.tsx) is the share link, a text to send, the count,
+ * friends and their own trip, loaded for every ambassador with the portal whether
+ * or not they ever agreed to anything, all in the Beach Club's orange. Ski is
+ * Telluride's dashboard exactly as it was, its agreement included, until it has
+ * closed and they never agreed to it, when the page is spring break alone.
+ * ?program= still names Telluride's panel and nothing else.
  */
 
 const ERRORS: Readonly<Record<string, string>> = {
@@ -94,19 +97,18 @@ export default async function AmbassadorDashboard(props: { searchParams: Promise
     springBreakOpen ? loadSpringBreakView(ambassador.code) : null,
   ]);
 
-  if (agreed.length > 0 && !snapshot) {
-    return (
-      <main className="shell-narrow py-16">
-        <Alert tone="warning" title="Your numbers didn't load">
-          Reload in a minute. If it keeps happening, message us in the GroupMe.
-        </Alert>
-      </main>
-    );
-  }
+  const telluridePending = agreed.length > 0 && !snapshot;
+  const tellurideFailed = (
+    <main className="shell-narrow py-16">
+      <Alert tone="warning" title="Your numbers didn't load">
+        Reload in a minute. If it keeps happening, message us in the GroupMe.
+      </Alert>
+    </main>
+  );
 
   const link = `${getAppUrl()}${shareLinkPath(ambassador.code)}`;
   const script = AMBASSADOR_PORTAL.scripts[SPRING_BREAK_2027.id]?.[0]?.body ?? "{link}";
-  const lead = !springBreakOpen ? null : springBreak ? (
+  const spring = !springBreakOpen ? null : springBreak ? (
     <SpringBreak
       initial={springBreak}
       link={link}
@@ -123,15 +125,17 @@ export default async function AmbassadorDashboard(props: { searchParams: Promise
     </div>
   );
 
-  // Telluride has closed and they never agreed to it: spring break is the page.
-  if (programs.length === 0) {
-    return (
-      <main className="pb-12">
-        {announcement && <AnnouncementBar id={announcement.createdAt} body={announcement.body} />}
-        {lead}
-      </main>
-    );
-  }
+  const springPage = spring && (
+    <main className="pb-12">
+      {announcement && <AnnouncementBar id={announcement.createdAt} body={announcement.body} tone="beach-club" />}
+      {spring}
+    </main>
+  );
+
+  // Telluride has closed and they never agreed to it: spring break is the page,
+  // with nothing to switch to.
+  if (programs.length === 0) return <div className="scheme-beach-club scheme-paint">{springPage}</div>;
+  if (telluridePending && !springPage) return tellurideFailed;
 
   const screens = programs.map((program): ProgramScreen => {
     const agreedAt = agreedAtFor(ambassador, program);
@@ -154,25 +158,31 @@ export default async function AmbassadorDashboard(props: { searchParams: Promise
     };
   });
 
-  return (
+  const ski = telluridePending ? (
+    tellurideFailed
+  ) : (
     <DashboardBody
       screens={screens}
       selected={selected.id}
-      lead={lead}
       announcement={announcement}
       // An agreement shows its own error beside its form.
       error={agreedAtFor(ambassador, selected) ? error : null}
       done={done}
     />
   );
+  if (!springPage) return ski;
+
+  // Opens on spring break; Telluride's own links and action results open Ski.
+  const opensOnSki = params.trip === "ski" || Boolean(params.program || params.error || params.done);
+  return <TripTabs initial={opensOnSki ? "ski" : "spring"} spring={springPage} ski={ski} />;
 }
 
 /**
- * The programs below the spring break section: Telluride, unless it has closed
- * and they never agreed to it, since nobody should be asked to sign up to a
- * program that has finished. Spring break is never here: it is the section
- * above, with no agreement (2 December 2026). While spring break is off sale
- * Telluride is the floor, so the page is never empty.
+ * The programs under the Ski tab: Telluride, unless it has closed and they
+ * never agreed to it, since nobody should be asked to sign up to a program that
+ * has finished. Spring break is never here: it has its own tab, with no
+ * agreement (2 December 2026). While spring break is off sale Telluride is the
+ * floor, so the page is never empty.
  */
 function programsOnPortal(ambassador: PortalAmbassador): AmbassadorProgram[] {
   const telluride = !programClosed(TELLURIDE_2026) || Boolean(agreedAtFor(ambassador, TELLURIDE_2026));

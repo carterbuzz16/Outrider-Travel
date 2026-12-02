@@ -10,7 +10,16 @@ import { useEffect, useState } from "react";
  */
 const KEY = "outrider-ambassador-announcement-read";
 
-export default function AnnouncementBar({ id, body }: { id: string; body: string }) {
+export default function AnnouncementBar({
+  id,
+  body,
+  tone = "stone",
+}: {
+  id: string;
+  body: string;
+  /** "beach-club" on the spring break tab, which stays all orange (Carter, 2 December 2026). */
+  tone?: "stone" | "beach-club";
+}) {
   const [read, setRead] = useState(false);
 
   useEffect(() => {
@@ -33,7 +42,10 @@ export default function AnnouncementBar({ id, body }: { id: string; body: string
   }
 
   return (
-    <section aria-label="Announcement" className="scheme-stone scheme-paint">
+    <section
+      aria-label="Announcement"
+      className={tone === "beach-club" ? "bg-[--surface-raised] text-[--text]" : "scheme-stone scheme-paint"}
+    >
       <div className="shell-narrow flex items-start justify-between gap-4 py-4">
         <div className="min-w-0">
           <p className="t-micro text-[--text-secondary]">From Outrider</p>

@@ -92,7 +92,6 @@ function viewsFrom(panels: ProgramPanel[]): Record<string, PortalView> {
 export default function LiveDashboard({
   panels,
   initialProgram,
-  lead,
   claimFreeTrip,
   announcement,
   notice,
@@ -100,12 +99,6 @@ export default function LiveDashboard({
   panels: ProgramPanel[];
   /** The id of the program to open on. */
   initialProgram: string;
-  /**
-   * Server-rendered: spring break (SpringBreak.tsx, 2 December 2026), first on
-   * Home under the team's note, and above an agreement. It is the same whichever
-   * program is open, and needs no agreement of its own.
-   */
-  lead?: React.ReactNode;
   claimFreeTrip: (formData: FormData) => Promise<void>;
   /** Server-rendered: the team's latest note, at the top of Home. */
   announcement?: React.ReactNode;
@@ -205,7 +198,6 @@ export default function LiveDashboard({
   if (panel.kind === "agreement") {
     return (
       <div className="[-webkit-tap-highlight-color:transparent]">
-        {lead}
         {programSwitch}
         {panel.agreement}
       </div>
@@ -259,16 +251,7 @@ export default function LiveDashboard({
 
       <Panel id="home" open={tab === "home"}>
         {announcement}
-        {lead}
-        <Progress
-          view={view}
-          facts={panel.facts}
-          claimFreeTrip={claimFreeTrip}
-          go={select}
-          shareUrl={panel.shareUrl}
-          // Under spring break's count, this one says whose it is.
-          heading={lead ? panel.name : null}
-        />
+        <Progress view={view} facts={panel.facts} claimFreeTrip={claimFreeTrip} go={select} shareUrl={panel.shareUrl} />
         <div className="shell-narrow flex flex-col gap-10 py-10 md:py-14">
           {panel.share}
           {panel.perks}
@@ -346,15 +329,12 @@ function Progress({
   claimFreeTrip,
   go,
   shareUrl,
-  heading,
 }: {
   view: PortalView;
   facts: ProgramFacts;
   claimFreeTrip: (formData: FormData) => Promise<void>;
   go: (tab: TabId) => void;
   shareUrl: string;
-  /** The program's name in place of the greeting, when another program's count is above. */
-  heading?: string | null;
 }) {
   const reached = view.rewards.goal;
   const picked = view.rewards.picked;
@@ -410,7 +390,7 @@ function Progress({
             )}
           </div>
         )}
-        <p className="t-rule-label text-[--text-secondary]">{heading ?? `Hi, ${view.firstName}`}</p>
+        <p className="t-rule-label text-[--text-secondary]">Hi, {view.firstName}</p>
         <h1 id="progress-title" className="sr-only">
           Your progress toward a free trip
         </h1>

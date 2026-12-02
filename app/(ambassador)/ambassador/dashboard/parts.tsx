@@ -68,7 +68,6 @@ export type ProgramScreen =
 export function DashboardBody({
   screens,
   selected,
-  lead,
   announcement,
   error,
   done,
@@ -76,8 +75,6 @@ export function DashboardBody({
   screens: ProgramScreen[];
   /** The id of the program to open on. */
   selected: string;
-  /** Spring break (SpringBreak.tsx), at the top of Home and above an agreement. */
-  lead?: React.ReactNode;
   announcement: Announcement | null;
   error: string | null;
   done: string | null;
@@ -106,7 +103,6 @@ export function DashboardBody({
       <LiveDashboard
         panels={panels}
         initialProgram={selected}
-        lead={lead}
         claimFreeTrip={claimFreeTrip}
         announcement={announcement && <AnnouncementBar id={announcement.createdAt} body={announcement.body} />}
         notice={

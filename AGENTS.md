@@ -133,8 +133,11 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   Each ambassador's share link is `/sb/CODE` (`app/sb/[code]/route.ts`): it sets the
   same 30-day `outrider_ref` cookie as `?ref=`, plus `outrider_ref_by` (first name only,
   readable by the page) for "Invited by Olivia." on /spring-break, then redirects there.
-  The dashboard opens on a spring break section for everyone with the portal; Telluride
-  sits below it, unchanged. $100 off the ambassador's own trip per friend paid in full,
+  The dashboard opens on a Spring break tab for everyone with the portal; Ski (Telluride's
+  dashboard, unchanged) is the other tab. **Anything ambassadors do with the Beach Club is
+  orange** (Carter: "We don't want the blue and the brown, or the blue anywhere. That's all
+  ski."): `.scheme-beach-club` in `app/globals.css` is the spring orange with paper buttons,
+  and turns the whole portal shell orange while the tab is open. $100 off the ambassador's own trip per friend paid in full,
   free at 10 (`SPRING_BREAK_2027`). A friend is booked once deposit_paid, paid once
   paid_in_full; the ambassador's own booking is never a friend (`buildSpringBreakView`).
   Carter's list is /admin/ambassadors/spring-break.

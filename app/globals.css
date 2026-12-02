@@ -352,6 +352,43 @@
 }
 
 /*
+ * The Beach Club in the ambassador portal (Carter, 2 December 2026: anything
+ * to do with the Beach Club "needs to be in the orange. We don't want the blue
+ * and the brown, or the blue anywhere. That's all ski."). .scheme-spring's
+ * orange and deep espresso ink, with the filled button in paper rather than an
+ * espresso block, and no rules. While the dashboard shows spring break, the
+ * whole portal shell takes it too, its top bar included, by day and by night:
+ * :has() lets the server-rendered layout follow the open tab with no state of
+ * its own, and outranks .scheme-auto's dark block. A browser without :has()
+ * keeps the portal's usual top bar above an orange page.
+ *
+ * Ink: deep espresso on the orange 4.7:1, on --surface-raised 5.5:1, on a paper
+ * button 13.5:1. Not on --surface-inset (4.0:1): keep small text off it.
+ */
+.scheme-beach-club,
+.scheme-auto:has(.scheme-beach-club) {
+  --surface: var(--color-spring);
+  --surface-raised: #d38a55;
+  --surface-inset: #bd6f37;
+  --text: var(--color-espresso-deep);
+  --text-secondary: var(--color-espresso-deep);
+  --text-muted: var(--color-espresso-deep);
+  --rule: transparent;
+  --rule-strong: transparent;
+  --rule-faint: transparent;
+  --control-rule: rgb(var(--rgb-espresso-deep) / 0.58);
+  --control-rule-soft: rgb(var(--rgb-espresso-deep) / 0.24);
+  --accent: var(--color-espresso-deep);
+  --accent-solid: var(--color-paper);
+  --accent-solid-hover: var(--color-chalk);
+  --accent-contrast: var(--color-espresso-deep);
+  --flag: var(--color-espresso-deep);
+  --flag-ink: var(--color-espresso-deep);
+  --focus-ring: var(--color-espresso-deep);
+  color-scheme: light;
+}
+
+/*
  * The one highlighted row inside .scheme-auto (an earned reward, your own
  * place on the leaderboard): .scheme-espresso by day. By night the cards
  * around it are espresso already, so it becomes the club blue panel instead
