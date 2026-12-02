@@ -6,8 +6,8 @@ import { cn } from "@/components/ui";
 /*
  * Spring break or Ski, at the top of the dashboard (Carter, 2 December 2026:
  * "Spring Break is the thing that people need to see now. Ski is kind of already
- * done"). It opens on spring break, which is the Beach Club's orange from the top
- * bar down (.scheme-beach-club, app/globals.css), with no blue and no espresso.
+ * done"). It opens on spring break: the light page with the Beach Club's orange
+ * as accents, no blue and no espresso (.scheme-beach-club, app/globals.css).
  * Ski is the Telluride dashboard as it was, one tap away, in its own colors.
  *
  * Both are rendered by the server, so the switch is instant; the open one is in
@@ -18,6 +18,9 @@ import { cn } from "@/components/ui";
 export type Trip = "spring" | "ski";
 
 const SKI_HASHES = ["#friends", "#rankings", "#toolkit"];
+
+/** --color-paper: the phone's own bar matches the page, by night too (no espresso). */
+const BEACH_CLUB_BAR = "#f2efea";
 
 export default function TripTabs({
   initial,
@@ -36,6 +39,16 @@ export default function TripTabs({
   useEffect(() => {
     if (SKI_HASHES.includes(window.location.hash)) setTrip("ski");
   }, []);
+
+  // The browser's bar (theme-color) is the layout's paper, or espresso by night.
+  // On spring break it stays paper, and goes back for Ski or on the way out.
+  useEffect(() => {
+    if (trip !== "spring") return;
+    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
+    const before = metas.map((m) => m.content);
+    metas.forEach((m) => (m.content = BEACH_CLUB_BAR));
+    return () => metas.forEach((m, i) => (m.content = before[i]));
+  }, [trip]);
 
   function choose(next: Trip) {
     setTrip(next);

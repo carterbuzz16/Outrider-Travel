@@ -12,9 +12,10 @@ const COPY = AMBASSADOR_PORTAL.springBreak;
  * Spring break, the dashboard's first tab (Carter, 2 December 2026). Every
  * ambassador with the portal sees it, with no agreement in front of it: the
  * count and what it has earned, the link to text, a text ready to send, their
- * friends, and their own trip. All of it on the Beach Club's orange
- * (.scheme-beach-club, set by TripTabs), with paper for the filled button and
- * the lit bars, and never club blue or an espresso block: "That's all ski."
+ * friends, and their own trip. On the light page with the Beach Club's orange as
+ * accents only (.scheme-beach-club, set by TripTabs): the main button, the lit
+ * bars, a paid friend. Never club blue or an espresso block ("That's all ski"),
+ * and never an orange ground ("The full background of orange is really bad").
  *
  * The numbers are rendered by the server (page.tsx), then refreshed from
  * /api/ambassador/spring-break once a minute while the tab is visible and again
@@ -90,15 +91,14 @@ export default function SpringBreak({
 
   return (
     <section aria-labelledby="spring-break-title">
-      {/* The count: short lines only. Deep espresso on the orange measures 4.7:1
-          (app/globals.css, .scheme-beach-club). */}
+      {/* The count: short lines only. */}
       <div>
         <div className="shell-narrow pb-6 pt-8 md:pb-8 md:pt-12">
           {/* The tab above already says spring break. */}
           <h2 id="spring-break-title" className="sr-only">
             {COPY.label}
           </h2>
-          <p className="t-rule-label text-[--text]">Hi, {view.firstName}</p>
+          <p className="t-rule-label text-[--accent]">Hi, {view.firstName}</p>
           <p
             className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1"
             aria-live="polite"
@@ -118,7 +118,7 @@ export default function SpringBreak({
                 key={i}
                 className={cn(
                   "h-2.5 transition-colors duration-[--dur]",
-                  on ? "bg-[--accent-solid]" : "bg-[rgb(var(--rgb-espresso-deep)/0.16)]",
+                  on ? "bg-[--accent-solid]" : "bg-[--surface-inset]",
                 )}
               />
             ))}
@@ -180,7 +180,7 @@ export default function SpringBreak({
                   <span
                     className={cn(
                       "t-micro shrink-0 text-right",
-                      // Paid is the one that counts: a paper chip, so it reads at a glance.
+                      // Paid is the one that counts: an orange chip, so it reads at a glance.
                       f.paid ? "bg-[--accent-solid] px-2.5 py-1.5 text-[--accent-contrast]" : "text-[--text]",
                     )}
                   >

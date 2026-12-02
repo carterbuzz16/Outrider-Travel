@@ -74,7 +74,12 @@ export default function LoginPage(
   const forAmbassador = next.startsWith("/ambassador/dashboard");
 
   return (
-    <main className="scheme-light scheme-paint flex min-h-screen flex-col justify-center py-14 md:py-20">
+    // The ambassador portal opens on spring break, so its sign-in wears the Beach
+    // Club's orange accents, on paper (Carter, 2 December 2026;
+    // app/globals.css, .scheme-beach-club).
+    <main
+      className={`${forAmbassador ? "scheme-beach-club" : "scheme-light"} scheme-paint flex min-h-screen flex-col justify-center py-14 md:py-20`}
+    >
       <div className="shell w-full max-w-[34rem]">
         <Link href="/" className="inline-block no-underline" aria-label="Outrider, home">
           <Logo variant="inline" className="text-[--text]" />

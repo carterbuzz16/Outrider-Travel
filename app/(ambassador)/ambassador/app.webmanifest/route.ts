@@ -1,7 +1,8 @@
 /*
  * The ambassador portal as a home-screen app (29 October 2026): "Add to Home
  * Screen" opens /ambassador/dashboard full screen, with the brand's colors
- * behind the launch. Scoped to /ambassador/ so the rest of the site still
+ * behind the launch: paper since 2 December 2026, when the portal began opening
+ * on spring break, which has no espresso and keeps orange to accents. Scoped to /ambassador/ so the rest of the site still
  * opens in the browser. Public and the same for everyone, so it can be cached.
  */
 export const dynamic = "force-static";
@@ -17,7 +18,7 @@ export function GET() {
       display: "standalone",
       orientation: "portrait",
       background_color: "#f2efea",
-      theme_color: "#3e342f",
+      theme_color: "#f2efea",
       icons: [
         { src: "/apple-icon.png", sizes: "180x180", type: "image/png" },
         { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
