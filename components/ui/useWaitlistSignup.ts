@@ -39,7 +39,15 @@ type Status = "idle" | "busy" | "done" | "error";
  * `src` is the team's own short tag (?src=launch on an event QR code), kept
  * apart from utm_source so it can be filtered on by itself.
  */
-let firstTouch: Omit<SignupContext, "placement"> | null = null;
+/*
+ * utm_content, utm_term and Meta's fbclid ride along for the trip request
+ * (4 December 2026: Instagram puts utm_content=link_in_bio on the bio link, and
+ * an ad's own tags say which ad). The waitlist and the $100 sheet ignore them:
+ * cleanSignupContext keeps only its own keys.
+ */
+export type FirstTouch = Omit<SignupContext, "placement"> & { content?: string; term?: string; fbclid?: string };
+
+let firstTouch: FirstTouch | null = null;
 
 export function captureFirstTouch() {
   if (firstTouch || typeof window === "undefined") return;
@@ -57,12 +65,15 @@ export function captureFirstTouch() {
     source: params.get("utm_source") ?? params.get("ref") ?? undefined,
     medium: params.get("utm_medium") ?? undefined,
     campaign: params.get("utm_campaign") ?? undefined,
+    content: params.get("utm_content") ?? undefined,
+    term: params.get("utm_term") ?? undefined,
+    fbclid: params.get("fbclid") ?? undefined,
     referrer,
   };
 }
 
 /** What captureFirstTouch kept, for another form (the $100 sheet, components/WelcomeCredit.tsx). */
-export function firstTouchContext(): Omit<SignupContext, "placement"> {
+export function firstTouchContext(): FirstTouch {
   return firstTouch ?? {};
 }
 

@@ -400,6 +400,46 @@
   --rule-faint: transparent;
 }
 
+/* Outrider neutrals (Carter, 4 December 2026: "it doesn't all have to be in
+   the blue ski colors ... just make it look uniform everywhere"; he chose the
+   neutral palette over a new accent). Across the marketing site the accent
+   is the brand's own core colors: black on paper, warm gray on espresso, and
+   a paper button on dark grounds. Ski Club blue stays on Ski Club surfaces
+   only: the club panels (.scheme-club), the club lock-up, and /telluride,
+   which opts back in with .accent-ski below. Spring break keeps its orange
+   (.scheme-spring), which this does not touch. The booking flow, admin and
+   the ambassador portal are outside (site) and keep their accents.
+
+   Contrast: black on paper 17.9:1; warm gray on espresso 7.9:1; deep
+   espresso on the paper button 13:1. */
+.site-quiet,
+.site-quiet .scheme-light {
+  --accent: var(--color-black);
+}
+.site-quiet .scheme-espresso {
+  --accent: var(--color-warm-gray);
+  --accent-solid: var(--color-paper);
+  --accent-solid-hover: var(--color-chalk);
+  --accent-contrast: var(--color-espresso-deep);
+  --focus-ring: var(--color-paper);
+}
+
+/* /telluride is the Ski Club's own page, so it keeps the club accents: club
+   ink on paper, club blue on espresso. */
+.site-quiet .accent-ski,
+.site-quiet .scheme-light.accent-ski,
+.site-quiet .accent-ski .scheme-light {
+  --accent: var(--color-club-ink);
+}
+.site-quiet .scheme-espresso.accent-ski,
+.site-quiet .accent-ski .scheme-espresso {
+  --accent: var(--color-club-light);
+  --accent-solid: var(--color-club);
+  --accent-solid-hover: var(--color-club-light);
+  --accent-contrast: var(--color-espresso-deep);
+  --focus-ring: var(--color-club-light);
+}
+
 /* NavBar's overHero="phone" (/telluride): the masthead photograph runs under
    the bar on a phone only; from md the photograph sits beside the headline and
    the bar is the solid paper one from the top. So the bar is rendered solid

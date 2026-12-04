@@ -43,7 +43,7 @@ export async function updateLead(formData: FormData) {
       status,
       admin_notes: notesRaw || null,
       updated_at: now,
-      // Only a real move restarts the clock, so "in quoted for 9 days" stays true.
+      // Only a real move restarts the clock, so "contacted for 9 days" stays true.
       ...(current.status !== status && { status_changed_at: now }),
     })
     .eq("id", id);

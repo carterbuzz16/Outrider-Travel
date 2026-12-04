@@ -80,7 +80,7 @@ export function llmsText({ siteUrl, ski, spring }: LlmsInput): string {
     "",
     "## Plan a custom trip",
     "",
-    `- [Plan your trip](${u("/plan")}): ${PLAN.answer} The request form takes three short steps: the group, the trip, how to reach you.`,
+    `- [Plan your trip](${u("/plan")}): ${PLAN.answer} The request form is one short page: where, when, how many, and how to reach you.`,
     `- [How planning works](${u("/plan/how-it-works")}): ${PLANNING_LINE}`,
     ...USE_CASES.map((useCase) => `- [${useCase.label}](${u(`/plan/${useCase.slug}`)}): ${useCase.answer}`),
     `- [Trip ideas](${u("/ideas")}): examples of custom trips Outrider can plan, each a starting point for a request.`,
@@ -130,7 +130,6 @@ export function llmsFullText(input: LlmsInput): string {
 
   for (const useCase of USE_CASES) {
     out.push(`## ${useCase.label}`, "", `Page: ${u(`/plan/${useCase.slug}`)}`, "", useCase.answer, "");
-    out.push(...useCase.whoFor, "");
     out.push("Trips we plan:", ...useCase.tripKinds.map((kind) => `- ${kind}`), "");
     for (const item of written(useCase.faqs)) out.push(`Q: ${item.q}`, `A: ${item.a}`, "");
   }
@@ -138,7 +137,7 @@ export function llmsFullText(input: LlmsInput): string {
   out.push("## Trip ideas", "", "Examples of custom trips. None is a scheduled departure; each is planned to a group's own dates and budget.", "");
   for (const idea of TRIP_IDEAS) {
     out.push(`### ${idea.name}`, "", `Page: ${u(`/ideas/${idea.slug}`)}`, `Where: ${idea.place}. When: ${idea.season}. Length: ${idea.length}.`, "", idea.summary, "", ...idea.body, "");
-    if (idea.itinerary) out.push(...idea.itinerary.map((day) => `- ${day.day}: ${day.plan}`), "");
+    if (idea.itinerary) out.push(...idea.itinerary.map((day) => `- ${day.day}, ${day.title}: ${day.plan}`), "");
     if (idea.fromPrice !== null) out.push(`From ${price(idea.fromPrice)} per person.`, "");
   }
 

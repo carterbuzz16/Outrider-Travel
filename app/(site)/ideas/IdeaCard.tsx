@@ -7,7 +7,7 @@ import { DISPLAY, TEXT_LINK } from "../plan/how-it-works/parts";
 /**
  * One trip idea, as a card: the photograph (or, until Carter supplies one, the
  * place set in capitals on espresso), then the facts, then two ways on: the
- * idea's own page and "Plan this trip", which opens /plan with the place and
+ * idea's own page ("See the trip", also the photograph and the name) and "Plan this trip", which opens /plan with the place and
  * the vibes filled in. Two links rather than one whole-card link, because a
  * link cannot sit inside another.
  *
@@ -20,16 +20,24 @@ export default function IdeaCard({ idea, headingLevel = "h2" }: { idea: TripIdea
   return (
     <article className="flex flex-col">
       {idea.image ? (
-        <div className="relative aspect-[4/3] overflow-hidden bg-[--surface-inset]">
+        // The photograph opens the trip too: it is what people tap (Carter, 4
+        // December 2026: "when you click, see the trip"). Out of the tab order
+        // and hidden from screen readers, since the name below is the same link.
+        <Link
+          href={`/ideas/${idea.slug}`}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="group relative block aspect-[4/3] overflow-hidden bg-[--surface-inset]"
+        >
           <Image
             src={idea.image.src}
-            alt={idea.image.alt}
+            alt=""
             fill
             sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-            className="object-cover"
+            className="object-cover transition-transform duration-slow ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
             style={idea.image.position ? { objectPosition: idea.image.position } : undefined}
           />
-        </div>
+        </Link>
       ) : (
         // No photograph yet: the place, large, on espresso. Decorative, since
         // the place is said again just below.
@@ -49,11 +57,11 @@ export default function IdeaCard({ idea, headingLevel = "h2" }: { idea: TripIdea
         {idea.season}. {idea.length}. {idea.vibes.map(vibeLabel).join(", ")}.
       </p>
       <div className="mt-auto flex flex-wrap gap-x-6 gap-y-3 pt-6">
-        <Link href={planHref({ idea: idea.slug, vibes: idea.vibes })} className={`t-label ${TEXT_LINK}`}>
+        <Link href={planHref({ idea: idea.slug })} className={`t-label ${TEXT_LINK}`}>
           Plan this trip<span className="sr-only">: {idea.name}</span>
         </Link>
         <Link href={`/ideas/${idea.slug}`} className={`t-label ${TEXT_LINK}`}>
-          <span className="sr-only">{idea.name}: </span>See the idea
+          <span className="sr-only">{idea.name}: </span>See the trip
         </Link>
       </div>
     </article>

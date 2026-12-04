@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Button, CampusMarquee, HeroSlideshow, Logo, Reveal, SplitHeading } from "@/components/ui";
-import PlanStart from "./plan/PlanStart";
 import { pageMetadata } from "@/lib/metadata";
 import { HOME, SPRING_BREAK_WEEKS } from "@/lib/site-content";
 import { BOOKINGS_OPEN } from "@/lib/booking-window";
 import { tellurideClosed } from "@/lib/signup-deadline";
 import { SKI, SPRING_BREAK_LINE, tripsOnLine, type TripLine } from "@/lib/trip-lines";
+import { planHref } from "@/lib/trip-request";
 import { formatDateRange, formatPrice, getPublishedTrips } from "@/lib/trips";
 
 export const metadata: Metadata = pageMetadata({
@@ -283,16 +283,23 @@ export default async function HomePage() {
             className="max-w-[11ch] font-display text-[clamp(3rem,7.4vw,7rem)] font-extrabold uppercase leading-[0.9] tracking-display text-[--text]"
           />
           <p className="m-0 mt-6 font-body text-lede leading-snug text-[--text]">{HOME.tagline}</p>
-          {/* The three ways in (HOME.paths). Plan your trip is the filled one:
-              custom trips are the main lead source. Stacked full width on a
-              phone, a row from sm. */}
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {HOME.paths.map((path, index) => (
-              <Button key={path.href} href={path.href} variant={index === 0 ? "primary" : "secondary"} size="lg">
+          {/* The three ways in (HOME.paths), as words, not buttons: small
+              capitals in one row at the foot of the photograph. Carter, 4
+              December 2026: full-width buttons were "a little overbearing", and
+              boxed ones "look like an AI website"; they are there to click if
+              you want to, with the picture and the headline doing the work.
+              Padded to a 44px tap target without looking any bigger. */}
+          <nav aria-label="Ways in" className="mt-12 flex flex-wrap gap-x-7 gap-y-1 md:mt-16 md:gap-x-9">
+            {HOME.paths.map((path) => (
+              <Link
+                key={path.href}
+                href={path.href}
+                className="t-micro -my-3 inline-flex min-h-11 items-center text-[--text] no-underline decoration-1 underline-offset-[6px] transition-colors duration-fast hover:underline focus-visible:underline"
+              >
                 {path.label}
-              </Button>
+              </Link>
             ))}
-          </div>
+          </nav>
         </div>
       </section>
 
@@ -300,9 +307,9 @@ export default async function HomePage() {
         <CampusMarquee tight />
 
         {/* ---- plan -----------------------------------------------------------
-            The custom trip request's first step, on the page: three taps and a
-            word, then /plan opens on step two with them filled in. A plain GET
-            form (next/form), so it works before any script has loaded. */}
+            The way into the custom trip request. It held the form's first step
+            until 4 December 2026; the form is one short screen now, so this is
+            a single button to it (?from=/ tells Carter where the lead began). */}
         <section className="scheme-espresso scheme-paint" aria-labelledby="plan-heading">
           <div className="shell py-20 md:py-28">
             <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-16">
@@ -318,7 +325,9 @@ export default async function HomePage() {
                 </Link>
               </Reveal>
             </div>
-            <PlanStart cta={HOME.plan.cta} className="mt-12 md:mt-16" />
+            <Button href={planHref({ from: "/" })} variant="primary" size="lg" className="mt-10 md:mt-12">
+              {HOME.plan.cta}
+            </Button>
           </div>
         </section>
 

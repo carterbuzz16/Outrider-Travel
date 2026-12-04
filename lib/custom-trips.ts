@@ -8,7 +8,7 @@ import type { Pending } from "@/lib/todo";
  * fact is written once here and cannot say two things in two places.
  *
  * What is known and written: the form (lib/trip-request.ts) takes groups of four
- * or more, asks how to reach them, and offers "Help us choose"; the team replies
+ * or more, asks how to reach them, and takes "not sure yet" for where; the team replies
  * on the promise already on the site (CONTACT.responseTime); then a
  * conversation, then a plan and a quote (the lead pipeline's own statuses,
  * contacted and quoted). Everything about money, insurance and who travels with
@@ -25,11 +25,11 @@ export type PlanningStep = { title: string; body: Pending<string> };
 export const PLANNING_STEPS: PlanningStep[] = [
   {
     title: "Tell us about your group",
-    body: "Who is going, roughly how many, when, where and the budget. Three short steps on the form.",
+    body: "Where, when, roughly how many, and how to reach you. One short form.",
   },
   {
     title: "We get back to you",
-    body: `${CONTACT.responseTime} By text, email or a call, whichever you picked.`,
+    body: `${CONTACT.responseTime} Usually by text.`,
   },
   {
     title: "We talk it through",
@@ -87,7 +87,7 @@ export const CUSTOM_TRIP_FAQ: CustomTripQuestion[] = [
   },
   {
     q: "Can Outrider help us choose where to go?",
-    a: "Yes. Tick “Help us choose” on the form, tell us what the group likes and the budget, and we suggest places that fit. The trip ideas page has a few to start from.",
+    a: "Yes. Write “not sure yet” where the form asks where, tell us what the group likes, and we suggest places that fit. The trip ideas page has a few to start from.",
   },
   {
     q: "Is there a planning fee for a custom trip?",

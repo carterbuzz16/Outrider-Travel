@@ -38,24 +38,48 @@ export type TripIdea = {
   summary: string;
   /** A few short paragraphs. */
   body: string[];
-  /** A sample shape for the days. Null until written. */
-  itinerary: Pending<{ day: string; plan: string }[]>;
+  /**
+   * The trip day by day: a title and what happens, with real, public places
+   * in it (a ski area, a street, a landmark), so a visitor sees an actual plan.
+   * Never a hotel, restaurant or company by name: that would read as a
+   * partnership Outrider does not have. Null until written.
+   */
+  itinerary: Pending<{ day: string; title: string; plan: string }[]>;
   /** "From" price per person, in dollars, only where Carter has given one. */
   fromPrice: Pending<number>;
-  /** Photograph, only one Outrider is licensed to use (see public/images CREDITS). Null until supplied. */
-  image: Pending<{ src: string; alt: string; position?: string }>;
+  /**
+   * The place itself, full width at the top of the idea's page and on its
+   * card. Only a photograph Outrider may use (public/images/ideas/CREDITS.md).
+   * `position` is the object-position that keeps the subject in frame when
+   * a wide screen crops a tall photograph.
+   */
+  image: Pending<IdeaPhoto>;
+  /** Two or three more photographs of the trip, under the plan. */
+  gallery: IdeaPhoto[];
 };
 
+/**
+ * A photograph and its real pixel size. The size lets the gallery show each
+ * photo whole, at its own shape, instead of cropping it into a box
+ * (tests/custom-trip-content.test.ts checks it against the file).
+ */
+export type IdeaPhoto = { src: string; alt: string; width: number; height: number; position?: string };
+
 /*
- * The first ideas (1 December 2026). Places that suit college groups, spread
- * across every vibe the form offers (ski, beach, city, golf, food and wine, a
- * formal) and every kind of group, Telluride and Punta Cana left out because
- * they are the clubs. The facts about each place are public and checkable, and
- * kept conservative. No hotel, venue or company is named: naming one would
- * read as a partnership Outrider does not have. The itineraries are sample
- * shapes, not bookings. Photographs are stock friend groups from
- * public/images/people (CREDITS.md), used only where the picture says nothing
- * about a particular place; the rest wait for Carter's own.
+ * The ideas (1 December 2026; built out with photographs and day-by-day plans
+ * on 4 December, Carter: "fully built out with pictures and actual plans").
+ * Places that suit college groups, spread across every kind of trip (ski,
+ * beach, city, golf, food and wine, a formal) and every kind of group,
+ * Telluride and Punta Cana left out because they are the clubs.
+ *
+ * The facts about each place are public and checkable, and kept conservative:
+ * drive times are from the main airport, rounded. The plans name places
+ * anyone can visit (Lower Broadway, Rainbow Row, Camelback Mountain, Capri),
+ * never a hotel, restaurant or company. They are sample plans, not bookings,
+ * and the page says each trip is built around the group's own dates.
+ * Photographs are Unsplash (public/images/ideas/CREDITS.md); the friend
+ * groups from public/images/people fill in where the place's own photographs
+ * have nobody in them.
  */
 export const TRIP_IDEAS: TripIdea[] = [
   {
@@ -74,18 +98,41 @@ export const TRIP_IDEAS: TripIdea[] = [
       "Days on the mountain, dinners on Main Street at night. It works for a group with first timers and strong skiers in it, because there is terrain for both.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Fly into Salt Lake City, ride up to Park City, pick up rentals, dinner together." },
-      { day: "Day 2", plan: "A full day on the mountain. Lessons for anyone who wants one." },
-      { day: "Day 3", plan: "Ski the morning, take the afternoon off, Main Street at night." },
-      { day: "Day 4", plan: "One last run if there is time, then back down to the airport." },
+      {
+        day: "Day 1",
+        title: "Up the canyon",
+        plan: "Land in Salt Lake City and ride up Parleys Canyon to Park City, under an hour. Rentals are fitted that afternoon, so nobody spends the first morning in a line. Dinner together on Main Street.",
+      },
+      {
+        day: "Day 2",
+        title: "Park City Mountain",
+        plan: "First chair at Park City Mountain, one of the biggest ski areas in the country, with lessons for anyone new to it. Lunch on the mountain, then ski down to the foot of Main Street at the end of the day.",
+      },
+      {
+        day: "Day 3",
+        title: "Deer Valley or the Olympic Park",
+        plan: "A day at Deer Valley for the skiers (it is skis only, so snowboarders stay at Park City Mountain), or an afternoon at Utah Olympic Park, where the 2002 Winter Games held ski jumping and bobsled. A group dinner that night.",
+      },
+      {
+        day: "Day 4",
+        title: "One last run",
+        plan: "A morning on the mountain if the flight allows, then back down the canyon to the airport.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
     image: {
-      src: "/images/people/chairlift-dusk.jpg",
-      alt: "Three friends riding a chairlift up a lit run at dusk, between dark pines.",
-      position: "50% 50%",
+      src: "/images/ideas/park-city-town-lift.jpg",
+      alt: "Park City's Main Street in winter, the Town Lift crossing over the old buildings toward the snowy ski runs above town.",
+      width: 2200,
+      height: 1760,
+      position: "50% 55%",
     },
+    gallery: [
+      { src: "/images/ideas/park-city-skier.jpg", alt: "A skier carving down a wide groomed run under a clear sky, snowy ridges behind.", width: 1200, height: 1600 },
+      { src: "/images/people/chairlift-dusk.jpg", alt: "Three friends riding a chairlift up a lit run at dusk, between dark pines.", width: 2400, height: 1600 },
+      { src: "/images/ideas/park-city-main-street.jpg", alt: "Park City's Main Street, old brick and wooden storefronts climbing the hill.", width: 1200, height: 1800 },
+    ],
   },
   {
     slug: "napa-valley-weekend",
@@ -103,15 +150,40 @@ export const TRIP_IDEAS: TripIdea[] = [
       "Every tasting is 21 and over, so this one is for groups where everyone is. It also makes a good setting for a formal: one dressed-up dinner in the middle of the weekend.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Fly into San Francisco, drive up the valley, dinner together." },
-      { day: "Day 2", plan: "Two tastings with lunch in between, a free evening." },
-      { day: "Day 3", plan: "A slow morning, the afternoon out, then the big dinner." },
-      { day: "Day 4", plan: "Breakfast, then back to the airport." },
+      {
+        day: "Day 1",
+        title: "Up the valley",
+        plan: "Fly into San Francisco and drive north over the Golden Gate Bridge, about an hour and a half to Napa. Check in, then dinner together in downtown Napa, along the river.",
+      },
+      {
+        day: "Day 2",
+        title: "Tastings and Yountville",
+        plan: "Two tastings booked ahead, with a driver between them so nobody drives. Lunch in Yountville, the small town in the middle of the valley known for its restaurants. A free evening.",
+      },
+      {
+        day: "Day 3",
+        title: "Balloons and the big dinner",
+        plan: "Up before sunrise for a hot air balloon over the valley, for anyone who wants it. A slow afternoon on bikes along the Napa Valley Vine Trail, then the dressed-up dinner the weekend is built around.",
+      },
+      {
+        day: "Day 4",
+        title: "Home",
+        plan: "Breakfast in the valley, then back to the airport.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
-    // TODO(carter): a Napa photograph Outrider is licensed to use (no posed stock, no close-ups of drinks).
-    image: null,
+    image: {
+      src: "/images/ideas/napa-vine-rows.jpg",
+      alt: "Green vineyard rows running toward a mountain in Napa Valley on a sunny day.",
+      width: 2400,
+      height: 1600,
+      position: "50% 60%",
+    },
+    gallery: [
+      { src: "/images/ideas/napa-balloon.jpg", alt: "A hot air balloon drifting over golden fields and oaks in the early morning.", width: 1600, height: 1067 },
+      { src: "/images/ideas/napa-vineyard-cypress.jpg", alt: "Rows of vines running toward a line of tall cypress trees and the hills of Napa Valley under a clear sky.", width: 1200, height: 1800 },
+    ],
   },
   {
     slug: "nashville-weekend",
@@ -129,14 +201,35 @@ export const TRIP_IDEAS: TripIdea[] = [
       "It is one of the easiest places to take a formal. Dinner and the dance on the Saturday, the rest of the weekend in the city around it.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Arrive, check in, dinner and live music downtown." },
-      { day: "Day 2", plan: "A late breakfast, an afternoon out in the neighborhoods, then the night out or the formal." },
-      { day: "Day 3", plan: "Brunch together, then home." },
+      {
+        day: "Day 1",
+        title: "Lower Broadway",
+        plan: "Land in Nashville, about fifteen minutes from downtown. Dinner together, then live music on Lower Broadway, where the bands play from late morning until well past midnight.",
+      },
+      {
+        day: "Day 2",
+        title: "The Gulch, 12 South and the Ryman",
+        plan: "A late breakfast, then the murals and shops of The Gulch and 12 South. Hot chicken for lunch, because you are in Nashville. That night, a show at the Ryman Auditorium or the Grand Ole Opry, or the formal.",
+      },
+      {
+        day: "Day 3",
+        title: "Brunch and the Parthenon",
+        plan: "Brunch together, a walk through Centennial Park past its full-size replica of the Parthenon, then home.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
-    // TODO(carter): a Nashville photograph Outrider is licensed to use.
-    image: null,
+    image: {
+      src: "/images/ideas/nashville-broadway-night.jpg",
+      alt: "Lower Broadway in Nashville at night, neon signs lit down both sides of the street.",
+      width: 2400,
+      height: 1603,
+      position: "50% 60%",
+    },
+    gallery: [
+      { src: "/images/ideas/nashville-street.jpg", alt: "The Ryman Auditorium's red brick front and tall arched windows, people walking past.", width: 1200, height: 1800 },
+      { src: "/images/ideas/nashville-skyline-dusk.jpg", alt: "The Nashville skyline at dusk, the city lights coming on.", width: 1600, height: 897 },
+    ],
   },
   {
     slug: "charleston-formal-weekend",
@@ -154,14 +247,35 @@ export const TRIP_IDEAS: TripIdea[] = [
       "The formal is the Saturday night. The rest of the weekend is the city: a long lunch, an afternoon by the water, and nowhere you need a car to get to.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Arrive, check in, a group dinner downtown." },
-      { day: "Day 2", plan: "A free morning, an afternoon by the water, then the formal." },
-      { day: "Day 3", plan: "Brunch, then home." },
+      {
+        day: "Day 1",
+        title: "South of Broad",
+        plan: "Fly into Charleston, about twenty minutes from downtown. Walk the Battery and Rainbow Row as the light goes gold, then a group dinner downtown.",
+      },
+      {
+        day: "Day 2",
+        title: "The formal",
+        plan: "A slow morning on King Street, then the afternoon at Waterfront Park and the Pineapple Fountain. Photos before dinner, then dinner and the dance at a historic venue downtown.",
+      },
+      {
+        day: "Day 3",
+        title: "Fort Sumter or Folly Beach",
+        plan: "Brunch, then the ferry out to Fort Sumter, where the Civil War began, or a last morning at Folly Beach before the flight home.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
-    // TODO(carter): a Charleston photograph Outrider is licensed to use.
-    image: null,
+    image: {
+      src: "/images/ideas/charleston-rainbow-row.jpg",
+      alt: "Pastel row houses on a Charleston street, a white church steeple rising behind them.",
+      width: 2400,
+      height: 1800,
+      position: "50% 45%",
+    },
+    gallery: [
+      { src: "/images/ideas/charleston-pineapple-fountain.jpg", alt: "The Pineapple Fountain in Charleston's Waterfront Park, water spilling over its leaves, palms behind.", width: 1200, height: 1600 },
+      { src: "/images/ideas/charleston-bridge-golden-hour.jpg", alt: "The Ravenel Bridge over the Cooper River at golden hour.", width: 1600, height: 899 },
+    ],
   },
   {
     slug: "scottsdale-golf-weekend",
@@ -179,40 +293,40 @@ export const TRIP_IDEAS: TripIdea[] = [
       "Golf in the morning, the pool in the afternoon, dinner out at night. Not everyone has to play: the trip works for the ones who don't.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Fly into Phoenix, check in, dinner together." },
-      { day: "Day 2", plan: "An early round, the afternoon by the pool, a night out in Old Town." },
-      { day: "Day 3", plan: "A second round or a desert morning, a free afternoon, a group dinner." },
-      { day: "Day 4", plan: "Breakfast, then the airport." },
+      {
+        day: "Day 1",
+        title: "Into the desert",
+        plan: "Land at Phoenix Sky Harbor, about twenty minutes from Scottsdale. Check in, an hour at the pool, then dinner in Old Town.",
+      },
+      {
+        day: "Day 2",
+        title: "First round",
+        plan: "An early tee time on a desert course, saguaros along the fairways. The afternoon by the pool, then a night out in Old Town.",
+      },
+      {
+        day: "Day 3",
+        title: "Camelback",
+        plan: "A sunrise hike up Camelback Mountain for anyone who wants it: steep, rocky, and the whole valley below from the top. A second round for the golfers, the pool for everyone else, and a group dinner.",
+      },
+      {
+        day: "Day 4",
+        title: "Home",
+        plan: "Breakfast, then the short ride back to the airport.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
-    // TODO(carter): a Scottsdale or desert golf photograph Outrider is licensed to use.
-    image: null,
-  },
-  {
-    slug: "new-orleans-weekend",
-    name: "New Orleans weekend",
-    place: "New Orleans, Louisiana",
-    destination: "New Orleans, Louisiana",
-    groupTypes: ["friends", "senior", "fraternity", "sorority"],
-    vibes: ["city", "food-wine"],
-    season: "October to May",
-    length: "2 or 3 nights",
-    summary:
-      "A food and music weekend in New Orleans, Louisiana: Creole cooking, jazz most nights, and a city you can walk.",
-    body: [
-      "New Orleans is a city to eat your way through. Breakfast, lunch and dinner are the plan, and the music fills in the rest.",
-      "We plan it as a weekend, not a bender: good tables, good neighborhoods beyond the French Quarter, and a place to stay you would want to come back to.",
+    image: {
+      src: "/images/ideas/scottsdale-desert-golf.jpg",
+      alt: "Saguaro cactus above a desert golf course in the Phoenix valley, mountains in the distance.",
+      width: 2400,
+      height: 1600,
+      position: "50% 55%",
+    },
+    gallery: [
+      { src: "/images/ideas/scottsdale-camelback.jpg", alt: "Camelback Mountain's red rock catching the last light, desert scrub in the foreground.", width: 1200, height: 1800 },
+      { src: "/images/ideas/scottsdale-summit.jpg", alt: "A hiker sitting on the rocks at the top of Camelback Mountain, looking out over the valley.", width: 1600, height: 1200 },
     ],
-    itinerary: [
-      { day: "Day 1", plan: "Arrive, check in, dinner and live jazz." },
-      { day: "Day 2", plan: "A late breakfast, an afternoon in the Garden District, a long dinner." },
-      { day: "Day 3", plan: "Brunch together, then home." },
-    ],
-    // TODO(carter): from price
-    fromPrice: null,
-    // TODO(carter): a New Orleans photograph Outrider is licensed to use.
-    image: null,
   },
   {
     slug: "30a-beach-weekend",
@@ -230,18 +344,41 @@ export const TRIP_IDEAS: TripIdea[] = [
       "It is close enough to drive from much of the South, which makes it an easy trip to get a whole group on.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Arrive, settle in, dinner together." },
-      { day: "Day 2", plan: "The beach all day, sunset, dinner in one of the towns." },
-      { day: "Day 3", plan: "Bikes along the coast, an afternoon on the water, a group dinner." },
-      { day: "Day 4", plan: "One last morning on the sand, then home." },
+      {
+        day: "Day 1",
+        title: "Down to the coast",
+        plan: "Fly into Destin or Panama City, each under an hour from 30A, or drive down. Settle into the house, bikes for everyone, dinner together.",
+      },
+      {
+        day: "Day 2",
+        title: "Beach day",
+        plan: "Chairs and umbrellas set up on the sand, the whole day on the beach, sunset over the Gulf, then dinner in Seaside.",
+      },
+      {
+        day: "Day 3",
+        title: "Bikes and the dune lakes",
+        plan: "Bike the Timpoochee Trail between the towns. In the afternoon, paddleboards on one of the coastal dune lakes, a kind of lake found in only a few places in the world. Dinner in Rosemary Beach.",
+      },
+      {
+        day: "Day 4",
+        title: "Last morning",
+        plan: "One more morning on the sand, then home.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
     image: {
-      src: "/images/people/friends-beach-games.jpg",
-      alt: "A friend flat on his back in the sand, laughing with his legs in the air, while others play a roundnet game behind him.",
-      position: "50% 50%",
+      src: "/images/ideas/30a-emerald-water.jpg",
+      alt: "Emerald water off a white sand beach on 30A, beach houses along the dunes behind, seen from above.",
+      width: 2400,
+      height: 1350,
+      position: "50% 40%",
     },
+    gallery: [
+      { src: "/images/ideas/30a-seaside-post-office.jpg", alt: "Seaside's little white post office with its columns and flag, palms around it.", width: 1200, height: 1798 },
+      { src: "/images/people/friends-beach-games.jpg", alt: "A friend flat on his back in the sand, laughing with his legs in the air, while others play a roundnet game behind him.", width: 1800, height: 1350 },
+      { src: "/images/ideas/30a-rosemary-beach.jpg", alt: "A Rosemary Beach street of white and blue houses lined with palms.", width: 1200, height: 1800 },
+    ],
   },
   {
     slug: "cabo-senior-trip",
@@ -259,19 +396,110 @@ export const TRIP_IDEAS: TripIdea[] = [
       "Days on the water and the beach, dinners out, and golf for anyone who plays. Everyone needs a passport.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Fly into Los Cabos, check in, dinner together." },
-      { day: "Day 2", plan: "The beach and the pool, sunset, a night out." },
-      { day: "Day 3", plan: "A morning on the water, a free afternoon, a group dinner." },
-      { day: "Day 4", plan: "Golf or the beach, your call, then a last dinner." },
-      { day: "Day 5", plan: "Breakfast, then the airport." },
+      {
+        day: "Day 1",
+        title: "Land in Cabo",
+        plan: "Fly into Los Cabos, about forty-five minutes from Cabo San Lucas. The pool, then dinner together.",
+      },
+      {
+        day: "Day 2",
+        title: "El Arco",
+        plan: "A boat out to El Arco, the rock arch at Land's End, with a stop at Lover's Beach. The afternoon by the pool, then dinner at sunset.",
+      },
+      {
+        day: "Day 3",
+        title: "On the water",
+        plan: "Snorkeling at Chileno Bay or Santa María Bay, two of the beaches on this coast calm enough to swim. From December to April, whale watching instead: humpbacks come to these waters for the winter.",
+      },
+      {
+        day: "Day 4",
+        title: "Your call",
+        plan: "Golf on one of the courses along the coast, or a day up the Pacific side to Todos Santos, about an hour north. A last big dinner together.",
+      },
+      {
+        day: "Day 5",
+        title: "Home",
+        plan: "Breakfast, then the airport.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
     image: {
-      src: "/images/people/friends-beach-sunset.jpg",
-      alt: "Four friends on blankets on the sand at sunset, the sun going down over the water behind them.",
+      src: "/images/ideas/cabo-el-arco.jpg",
+      alt: "El Arco, the rock arch at Land's End in Cabo San Lucas, over clear turquoise water.",
+      width: 2400,
+      height: 1600,
       position: "50% 50%",
     },
+    gallery: [
+      { src: "/images/ideas/cabo-boat-arch.jpg", alt: "A small boat passing under the cliffs at Land's End at sunset.", width: 1200, height: 2132 },
+      { src: "/images/people/friends-beach-sunset.jpg", alt: "Four friends on blankets on the sand at sunset, the sun going down over the water behind them.", width: 1800, height: 1350 },
+      { src: "/images/ideas/cabo-aerial.jpg", alt: "Turquoise water and white sand around the rocks at Land's End, seen from above.", width: 1600, height: 900 },
+    ],
+  },
+  {
+    slug: "amalfi-coast-senior-trip",
+    name: "Amalfi Coast senior trip",
+    place: "Amalfi Coast, Italy",
+    destination: "Amalfi Coast, Italy",
+    groupTypes: ["senior", "friends", "sorority"],
+    vibes: ["beach", "food-wine"],
+    season: "May to September",
+    length: "5 nights",
+    summary:
+      "A senior trip to Italy's Amalfi Coast: Positano on its cliff over the sea, a boat of your own to Capri, and an hour and a half from the Naples airport.",
+    // Carter, 4 December 2026: senior trips need something in Europe, and "we
+    // are still a high end company".
+    body: [
+      "The Europe trip for the end of senior year. Positano for the week, the sea every day, and dinners that run late on terraces over the water.",
+      "It is planned the way a trip like this should be: a car waiting when you land, a boat for the group on the Capri day, and the tables worth having held for you. Everyone needs a passport.",
+    ],
+    itinerary: [
+      {
+        day: "Day 1",
+        title: "Into Positano",
+        plan: "Land in Naples and ride along the coast to Positano, about an hour and a half. Check in, then dinner together on a terrace over the water.",
+      },
+      {
+        day: "Day 2",
+        title: "Positano",
+        plan: "A slow morning, then the day on the beach below the town, chairs and umbrellas set up for the group. The evening in Positano's lanes before dinner.",
+      },
+      {
+        day: "Day 3",
+        title: "Capri by boat",
+        plan: "A private boat to Capri for the day: past the Faraglioni rocks, a swim off the boat, the Blue Grotto when the sea allows, lunch on the island, and back along the coast at sunset.",
+      },
+      {
+        day: "Day 4",
+        title: "The Path of the Gods",
+        plan: "The Path of the Gods, the trail high above the coast, for anyone who wants the hike, then the afternoon back on the water. Dinner in Amalfi.",
+      },
+      {
+        day: "Day 5",
+        title: "Ravello",
+        plan: "Up to Ravello, the town in the hills above Amalfi, for its gardens and the view straight down the coast. A last dressed-up dinner together.",
+      },
+      {
+        day: "Day 6",
+        title: "Home",
+        plan: "Breakfast, then the car back to Naples for the flight home.",
+      },
+    ],
+    // TODO(carter): from price
+    fromPrice: null,
+    image: {
+      src: "/images/ideas/amalfi-positano.jpg",
+      width: 2400,
+      height: 1688,
+      alt: "Positano's pastel houses stacked up the cliff under the mountains on Italy's Amalfi Coast.",
+      position: "50% 60%",
+    },
+    gallery: [
+      { src: "/images/ideas/amalfi-capri-boat.jpg", alt: "The bow of a boat heading for the Faraglioni rocks off Capri on a clear day.", width: 1200, height: 1798 },
+      { src: "/images/ideas/amalfi-beach-umbrellas.jpg", alt: "Rows of blue and white umbrellas on a beach on the Amalfi Coast, seen from above.", width: 1600, height: 1067 },
+      { src: "/images/ideas/amalfi-ravello.jpg", alt: "An umbrella pine over the turquoise sea from the gardens in Ravello, high above the coast.", width: 1600, height: 1067 },
+    ],
   },
   {
     slug: "lisbon-study-abroad-weekend",
@@ -289,14 +517,35 @@ export const TRIP_IDEAS: TripIdea[] = [
       "The city for a day, the coast for a day, and long dinners in between. We plan it from wherever your group is studying.",
     ],
     itinerary: [
-      { day: "Day 1", plan: "Fly in, check in, dinner in the old town." },
-      { day: "Day 2", plan: "The city on foot, a viewpoint at sunset, a long dinner." },
-      { day: "Day 3", plan: "The train out to the coast, the beach, then the flight back." },
+      {
+        day: "Day 1",
+        title: "Alfama",
+        plan: "Fly in. Lisbon's airport is about twenty minutes from the center. Sunset from a viewpoint over Alfama, the oldest neighborhood, then dinner in the old town.",
+      },
+      {
+        day: "Day 2",
+        title: "The city",
+        plan: "Tram 28 up and down the hills, then Belém for the monastery, the tower and the custard tarts the neighborhood is known for. The afternoon at LX Factory, then a long dinner.",
+      },
+      {
+        day: "Day 3",
+        title: "Sintra or the coast",
+        plan: "The train out to Sintra for its hilltop palaces, or to Cascais for the beach, each about forty minutes. Then the flight back to wherever you are studying.",
+      },
     ],
     // TODO(carter): from price
     fromPrice: null,
-    // TODO(carter): a Lisbon photograph Outrider is licensed to use.
-    image: null,
+    image: {
+      src: "/images/ideas/lisbon-tram.jpg",
+      alt: "A yellow Lisbon tram climbing a cobblestone street between old buildings.",
+      width: 2400,
+      height: 1600,
+      position: "50% 55%",
+    },
+    gallery: [
+      { src: "/images/ideas/lisbon-praca-do-comercio.jpg", alt: "The arch and yellow arcades of Praça do Comércio, people crossing the square.", width: 1600, height: 1067 },
+      { src: "/images/ideas/lisbon-dusk.jpg", alt: "Lisbon's hills and rooftops at dusk, the city lights coming on.", width: 1600, height: 1067 },
+    ],
   },
 ];
 

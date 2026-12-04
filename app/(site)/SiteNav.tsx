@@ -52,7 +52,12 @@ export default function SiteNav() {
   const pathname = usePathname();
   return (
     <NavBar
-      overHero={PHOTO_HEROES.has(pathname) || (PHONE_PHOTO_HEROES.has(pathname) && "phone")}
+      overHero={
+        PHOTO_HEROES.has(pathname) ||
+        // Each trip idea opens on a full-bleed photograph of its place (4 December 2026).
+        /^\/ideas\/[a-z0-9-]+$/.test(pathname) ||
+        (PHONE_PHOTO_HEROES.has(pathname) && "phone")
+      }
       cta={ctaFor(pathname)}
     />
   );

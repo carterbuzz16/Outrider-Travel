@@ -6,7 +6,7 @@ import { pageMetadata } from "@/lib/metadata";
 import { CONTACT, PLAN } from "@/lib/site-content";
 import { getAppUrl } from "@/lib/site-url";
 import { tripIdeaBySlug } from "@/lib/trip-ideas";
-import { parsePlanPrefill, prefillCompletesStepOne, VIBES, type TripRequestInput } from "@/lib/trip-request";
+import { parsePlanPrefill, type TripRequestInput } from "@/lib/trip-request";
 import { USE_CASES } from "@/lib/use-cases";
 import { QuestionList, answered } from "./how-it-works/parts";
 import PlanForm from "./PlanForm";
@@ -20,11 +20,15 @@ export const metadata: Metadata = pageMetadata({
 
 /*
  * "Plan your trip" (1 December 2026), the site's main lead source: the custom
- * trip request, with how it works beside it. Rendered per request because a
- * link can pre-fill it (?type=, ?size=, ?school=, ?idea=; parsePlanPrefill),
- * and the form must open with those answers already chosen rather than flash
- * empty first. Everything a crawler needs (the heading, the answer, the steps)
- * is in that server HTML; the canonical stays /plan whatever the query.
+ * trip request, with how it works beside it. Since 4 December it is built for
+ * the visitor who taps through from Instagram on a phone: a short header and
+ * then the form, one screen and one Send (PlanForm).
+ *
+ * Rendered per request because a link can pre-fill it (?idea=, ?from=;
+ * parsePlanPrefill), and the form must open with those answers already in
+ * rather than flash empty first. Everything a crawler needs (the heading, the
+ * answer, the steps) is in that server HTML; the canonical stays /plan
+ * whatever the query.
  *
  * Built on paper like /contact: a form page, no photograph, no hero.
  */
@@ -36,20 +40,10 @@ export default async function PlanPage({
   const params = await searchParams;
   const prefill = parsePlanPrefill(params);
   const idea = tripIdeaBySlug(prefill.idea) ?? null;
-  // Where the request started, for the team: the home page's first step says
-  // from=home; anything else is /plan itself.
-  const sourcePath = (Array.isArray(params.from) ? params.from[0] : params.from) === "home" ? "/" : "/plan";
-
-  // An idea brings its place and what it is for; a link's own vibe= wins
-  // nothing away from it, the two are merged.
-  const vibes = [...new Set([...(prefill.vibes ?? []), ...(idea?.vibes ?? [])])];
-  const initial: Partial<TripRequestInput> = {
-    ...(prefill.groupType && { groupType: prefill.groupType }),
-    ...(prefill.groupSize && { groupSize: prefill.groupSize }),
-    ...(prefill.school && { school: prefill.school }),
-    ...(idea && { destinations: idea.destination }),
-    ...(vibes.length > 0 && { vibes: VIBES.map((v) => v.value).filter((v) => vibes.includes(v)) }),
-  };
+  // Where the visitor clicked through from, for Carter: a use-case page or the
+  // home page says so in ?from=; anything else is /plan itself.
+  const sourcePath = prefill.from ?? "/plan";
+  const initial: Partial<TripRequestInput> = idea ? { destinations: idea.destination } : {};
 
   const siteUrl = getAppUrl();
   // The steps that are written (lib/custom-trips.ts); the ones Carter has not
@@ -68,13 +62,12 @@ export default async function PlanPage({
       />
       <FaqSchema items={answered(CUSTOM_TRIP_FAQ)} />
 
-      <header className="shell pb-12 pt-32 md:pb-16 md:pt-40">
+      {/* Short on a phone, so the first field is on the first screen. */}
+      <header className="shell pb-8 pt-24 md:pb-16 md:pt-40">
         <p className="t-rule-label m-0">{PLAN.label}</p>
-        <h1 className="t-display mt-6 max-w-[12ch] text-[--text]">{PLAN.headline}</h1>
-        <p className="t-lede m-0 mt-8 max-w-measure text-[--text]">{PLAN.answer}</p>
-        <p className="t-lede m-0 mt-4 max-w-measure text-[--text-secondary]">
-          {PLAN.lede} {CONTACT.responseTime}
-        </p>
+        <h1 className="t-display mt-4 max-w-[12ch] text-[--text] md:mt-6">{PLAN.headline}</h1>
+        <p className="t-lede m-0 mt-4 max-w-measure text-[--text] md:mt-8">{PLAN.lede}</p>
+        <p className="m-0 mt-3 max-w-measure font-body text-body-s text-[--text-secondary] md:mt-4 md:text-body">{PLAN.answer}</p>
       </header>
 
       <section className="shell pb-24 md:pb-32" aria-label="Your trip request">
@@ -84,7 +77,6 @@ export default async function PlanPage({
           <div id="form" className="scroll-mt-28">
             <PlanForm
               initial={initial}
-              initialStep={prefillCompletesStepOne(prefill) ? 1 : 0}
               idea={idea && { slug: idea.slug, name: idea.name }}
               sourcePath={sourcePath}
               responseTime={CONTACT.responseTime}

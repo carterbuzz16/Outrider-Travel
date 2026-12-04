@@ -6,19 +6,26 @@ real offer beside the two clubs.
 
 ## How a lead flows
 
-1. **A visitor starts a request** in one of four places:
-   - `/plan`
-   - step one on the home page, which opens `/plan` on step two
-   - a use-case page (`/plan/sorority-trips` and the rest), which pre-fills the group type
-   - a trip idea's "Plan this trip" (`/ideas/<slug>`), which pre-fills the place and what the group is into
+Since 4 December 2026 the form is one short screen, built for someone who taps through
+from Instagram on a phone, so Carter can text or call within the hour.
+
+1. **A visitor opens `/plan`** from:
+   - Instagram (the bio link, a story link, an ad), usually straight to `/plan`
+   - the home page's Plan your trip button (`?from=/`)
+   - a use-case page (`/plan/sorority-trips` and the rest, `?from=/plan/<slug>`)
+   - a trip idea's "Plan this trip" (`?idea=<slug>`), which fills in "Where to?"
 
    Every link into the form is built with `planHref()` in `lib/trip-request.ts`.
-2. **The form** (`app/(site)/plan/PlanForm.tsx`) asks in three steps:
-   - the group
-   - the trip
-   - how to reach them
+2. **The form** (`app/(site)/plan/PlanForm.tsx`) asks, on one screen:
+   - Where to? When? (free text, rough is fine), How many of you? (one tap), Your group
+     (school and chapter, a club or a company). All optional.
+   - Name, phone and email. Required. Phone takes any US number however it's typed,
+     or a number with + and a country code.
+   - Anything else? Optional.
 
-   The rules live in `validateTripRequest()` in `lib/trip-request.ts`. The browser and the server use the same function.
+   No account, no steps, no date pickers. The rules live in `validateTripRequest()`;
+   the browser and the server use the same function. Send stays disabled until the
+   page has hydrated, and the form is POST, so a name and number never end up in a URL.
 3. **The server action** (`app/(site)/plan/actions.ts`) handles the submission in this order:
    - Validates the answers again.
    - Drops anything that filled the hidden trap field (`lib/honeypot.ts`).
@@ -27,30 +34,38 @@ real offer beside the two clubs.
      - 30 per IP per day
      - 300 per day site-wide
    - Credits a live ambassador code from the `outrider_ref` cookie. That cookie is set by any `?ref=` link; on `/plan` and `/ideas`, the $400 codes count too.
-   - Records which page the request came from, the trip idea, and the visit's first-touch UTM tags.
+   - Records where the visitor came from: the page they clicked through from, the trip idea, and the visit's first-touch tags (`?src=`, `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, Meta's `fbclid`, and the referring site's host name). Instagram's bio link adds `utm_source=ig&utm_medium=social&utm_content=link_in_bio` by itself.
 4. **Two records**, either one enough:
    - **The table:** a row in `trip_requests`. RLS is on, nothing reads it from the browser, and it's worked in `/admin/leads`.
-   - **The email:** sent to `bookings@outrider.travel`, which reaches Carter.
-     - Reply goes straight to the requester.
-     - The phone number is in the email.
+   - **The alert email:** sent at once to `bookings@outrider.travel`, which reaches Carter.
+     - Subject: `New lead: Name, group, size (Instagram)`; the preview shows the number, where and when.
+     - The first things in it are two big buttons: **Text** (opens Messages on the number with a first line written, `textOpener()` in `lib/email/trip-request.ts`) and **Call**.
+     - Reply goes straight to the requester by email.
+     - "Open in leads" jumps to the lead in `/admin/leads`.
      - `LEADS_NOTIFY_TO` overrides the inbox per environment. Local dev uses `.env.development.local` to send to Resend's test inbox.
    - **If the table write fails:** the email carries everything and starts with NOT SAVED.
    - **If both fail:** the visitor is asked to try again.
-5. **The visitor sees** "We have your trip", the reply-time promise (`CONTACT.responseTime`), and what happens next. That's the written steps of `PLANNING_STEPS` in `lib/custom-trips.ts`.
+5. **The visitor sees** "We have your trip", the reply-time promise (`CONTACT.responseTime`), "Expect a text from us at" their number, and what happens next (`PLANNING_STEPS` in `lib/custom-trips.ts`).
 6. **Working leads:** `/admin/leads` lists requests newest first.
-   - Filter by status: new, contacted, quoted, booked, lost.
+   - Each card opens with Text, Call and Email, and a new lead says how long it has waited.
+   - Filter by status: new, contacted, booked, dead.
    - Change the status and keep notes on each request. The "since" clock restarts only when the status actually changes.
    - Download everything as CSV.
 
-**SMS alerts** aren't built. To get a text for each lead, add Twilio (or similar) in `notifyTeam()`. US business texting needs carrier registration first (A2P 10DLC), which takes days. The free alternative: in iPhone Mail, make the alert sender a VIP so each lead pushes immediately.
+**SMS alerts** aren't built: no texting service is set up, and adding one is a paid
+service Carter hasn't chosen. Twilio (or similar) would go in `notifyTeam()`, and US
+business texting needs carrier registration first (A2P 10DLC), which takes days. The
+free route: make the alert's sender a VIP in iPhone Mail (or turn on notifications for
+the bookings@ inbox in the Gmail app), so each lead pushes to his lock screen at once.
 
 ## How to add a trip idea
 
 Add an entry to `TRIP_IDEAS` in `lib/trip-ideas.ts`.
 
 - **The slug is the URL** (`/ideas/<slug>`). Keep it stable once it's live.
-- **Set `fromPrice` and `image` to `null`** until you have them, with a `// TODO(carter):` note.
-- **Images** must be ones Outrider may use. Record them in `public/images/people/CREDITS.md`.
+- **Photographs:** a full-width `image` of the place (it opens the page with the name set on it, and is the card's photo) and two or three in `gallery`. Only photographs Outrider may use: put them in `public/images/ideas` and credit each in its `CREDITS.md`. Give every photo real alt text, and a `position` on `image` if a wide screen crops the subject out.
+- **The plan:** `itinerary` is the trip day by day, each with a `title` and what happens. Name real public places (a ski area, a street, a landmark, a park), never a hotel, restaurant or company: that would read as a partnership. Keep drive times rounded and checkable.
+- **Set `fromPrice` to `null`** until Carter gives one, with a `// TODO(carter):` note. The live site then shows no price at all.
 - **Nothing else needs touching:**
   - the `/ideas` page and the idea's own page
   - the sitemap and `llms-full.txt`
@@ -60,6 +75,7 @@ Add an entry to `TRIP_IDEAS` in `lib/trip-ideas.ts`.
   All of these read that list.
 - **Run `npm test`.** `tests/custom-trip-content.test.ts` checks:
   - the slug
+  - that every photo file exists and has alt text, and that the plan has at least three days
   - the vibes and group types
   - that the copy has no middots, exclamation points or banned words
 
@@ -72,7 +88,7 @@ Add an entry to `USE_CASES` in `lib/use-cases.ts`:
 - `title` and `description` (unique; description under 160 characters)
 - `h1`
 - `answer`: one sentence that names Outrider and answers the page's question on its own. Assistants quote this sentence.
-- `whoFor`, `tripKinds`, `faqs` and `ideas`
+- `tripKinds` (listed in `llms-full.txt` only), `faqs` and `ideas`. No "who it's for" paragraphs: Carter cut those blocks on 4 Dec 2026.
 
 The page, the sitemap, `llms.txt`, its Service, FAQPage and breadcrumb markup, and the list on `/plan` all follow from it.
 
@@ -111,10 +127,10 @@ grep -rn "TODO(carter)" lib app components
 
 - [ ] **Run the SQL.** Paste `prisma/migrations/20261201120000_trip_requests/migration.sql` into the Supabase SQL editor. Until then every request reaches bookings@ marked NOT SAVED, and `/admin/leads` says the table is missing.
 - [ ] **Privacy policy: add a section on trip requests.** It currently describes each form by name (account, booking, messages, waitlist, the $100 code), but not this one. Trip requests store:
-  - name, email and phone
-  - school and chapter
-  - dates, places and budget
-  - the page the request came from and campaign tags
+  - name, email and phone (and that the team texts or calls them about the trip)
+  - their group (school, chapter, club or company), group size, rough dates and places
+  - anything else they write
+  - the page the request came from, the campaign tags, Meta's click id (`fbclid`) and the referring site
   - the ambassador code
 
   This is legal text: Carter or counsel writes it, and `lib/legal.ts` gets a new version. Ambassador applications aren't described there either.
@@ -138,9 +154,9 @@ grep -rn "TODO(carter)" lib app components
   - what Outrider arranges for the formal night, and lead time for a formal
   - can a parent pay a traveler's share (senior trips)
 - [ ] **Trip ideas** (`lib/trip-ideas.ts`):
-  - a from-price for all nine, or leave them priceless
-  - photos for Napa, Nashville, Charleston, Scottsdale, New Orleans and Lisbon
-- [ ] **Read and confirm the after-submit wording:** "We have your trip", the reply-time line, and the next steps.
+  - a from-price for all nine, or leave them priceless (photos and day-by-day plans are done, 4 Dec 2026)
+- [ ] **Read and confirm the after-submit wording:** "We have your trip", the reply-time line ("We reply within a day." is the site-wide promise; say if it should be "within the hour" on this page), and the next steps.
+- [ ] **The text opener** (`textOpener()` in `lib/email/trip-request.ts`): the first line Messages opens with when he taps Text. A starting point; change it to how he'd say it.
 
 ### Decisions
 
@@ -158,44 +174,38 @@ Run it on a Vercel preview of this branch, or on localhost. Use test names and `
 
 ### The form
 
-1. **Empty step 1.** `/plan` → Continue. All three errors show and focus lands on "What kind of group?".
-2. **Step 2.** Pick a group and size, type a school, press Enter. Step 2 opens at its heading, not scrolled to the bottom on a phone.
-3. **Dates.** On step 2, Continue with no dates and "flexible" unticked: the dates error shows. Then:
-   - a past date: refused
-   - an end date before the start date: refused
-   - "Our dates are flexible": passes
-4. **Where.** Leave "Where" empty: error. Tick "Help us choose": passes.
-5. **Phone.** On step 3, pick Text and leave phone empty: "Add a phone number". Pick Email: phone turns optional.
-6. **Back.** Back and Continue keep every answer.
-7. **Pre-fill links:**
-   - `/plan?type=sorority&size=20-49&school=Auburn` opens on step 2.
-   - `/plan?idea=nashville-weekend` fills "Nashville, Tennessee", City and Formal venue, and shows "Starting from Nashville weekend".
-   - `/plan?type=cult&size=3` pre-fills nothing.
-8. **Home step 1.** On the home page, answer step one and press Continue. `/plan` opens on step 2, and the request is later recorded as sent from `/`.
-9. **Without JavaScript.** With scripts off, the home form still goes to `/plan`.
+1. **Empty Send.** `/plan` on a phone → Send. Name, phone and email show errors and focus lands on "Your name". Nothing else is required.
+2. **Phone.** `205 555 0123`, `(205) 555-0123` and `+44 20 7946 0958` pass. `555-0123` and `12345` are refused.
+3. **Free text.** `<b>` in Where, When or Your group is refused.
+4. **Pre-fill links:**
+   - `/plan?idea=nashville-weekend` fills "Nashville, Tennessee" and shows "Starting from Nashville weekend".
+   - `/plan?from=/plan/sorority-trips` records `/plan/sorority-trips` as Sent from.
+   - `/plan?idea=../x&from=https://x.test` pre-fills nothing.
+5. **Home.** The home page's Plan your trip button opens `/plan?from=%2F`, and the request is recorded as sent from `/`.
+6. **Instagram.** Open `/plan?utm_source=ig&utm_medium=social&utm_content=link_in_bio&fbclid=test123456` and submit: the email's subject ends "(Instagram)" and Came in on lists the tags.
 
 ### Saving and notifications
 
-10. **With the table in place:** submit. The confirmation shows. A row appears in `/admin/leads` as New. An email arrives with the subject `Outrider: trip request from …`, and Reply goes to the requester.
-11. **Fallback:** temporarily point a preview's Supabase at a project without the table, or test before the SQL runs. The email starts with NOT SAVED, and the visitor still sees the confirmation.
-12. **Admin:** in `/admin/leads`, change a status and save. The badge, the "since" time and the filter counts update. Add notes and save. Download the CSV.
+7. **With the table in place:** submit. The confirmation shows the number back. A row appears in `/admin/leads` as New, "Waiting 0 min". An email arrives with the subject `New lead: …`, Text opens Messages with the opener, Call opens the dialer, and Reply goes to the requester.
+8. **Fallback:** before the SQL runs, submit. The email's subject and body start with NOT SAVED, and the visitor still sees the confirmation.
+9. **Admin:** in `/admin/leads`, change a status to Contacted and save. The badge, the "since" time and the filter counts update. Add notes and save. Download the CSV.
 
 ### Referrals
 
-13. **Credit:** open `/plan?ref=<a live $0 ambassador code>`, then submit. The row's Ambassador shows the code, and so does the email.
-14. **Non-ambassador codes:** `/plan?ref=CHPTR` (a discount code, not an ambassador's) sets no cookie and gives no credit.
-15. **Telluride unchanged:** `/telluride?ref=<a $400 code>` still sets no cookie. Its checkout and codes behave as before.
+10. **Credit:** open `/plan?ref=<a live $0 ambassador code>`, then submit. The row's Ambassador shows the code, and so does the email.
+11. **Non-ambassador codes:** `/plan?ref=CHPTR` (a discount code, not an ambassador's) sets no cookie and gives no credit.
+12. **Telluride unchanged:** `/telluride?ref=<a $400 code>` still sets no cookie. Its checkout and codes behave as before.
 
 ### Spam
 
-16. **Trap field:** fill the hidden `website` field (DevTools) and submit. It "succeeds", but no row and no email.
-17. **Rate limit:** an eleventh submission from one IP inside 10 minutes gets "Something went wrong. Try again in a moment."
+13. **Trap field:** fill the hidden `website` field (DevTools) and submit. It "succeeds", but no row and no email.
+14. **Rate limit:** an eleventh submission from one IP inside 10 minutes gets "Something went wrong. Try again in a moment."
 
 ### SEO and AI search
 
-18. **Crawler files:** `/robots.txt` lists the AI agents with the same Disallow lines as `*`. `/llms.txt` and `/llms-full.txt` load as plain text, with live club dates and prices.
-19. **Sitemap:** `/sitemap.xml` lists `/plan`, `/plan/how-it-works`, the six use-case pages, `/ideas` and every idea.
-20. **Rich Results Test** on the preview URL for `/plan/sorority-trips` (Service, FAQPage, BreadcrumbList), `/spring-break` (TouristTrip) and `/ideas` (ItemList).
-21. **Placeholders:** on the preview, TODO markers show on `/plan/formals` and `/faq#custom-trips`. On production, none do, and Formals has no FAQ markup until its answers are written.
+15. **Crawler files:** `/robots.txt` lists the AI agents with the same Disallow lines as `*`. `/llms.txt` and `/llms-full.txt` load as plain text, with live club dates and prices.
+16. **Sitemap:** `/sitemap.xml` lists `/plan`, `/plan/how-it-works`, the six use-case pages, `/ideas` and every idea.
+17. **Rich Results Test** on the preview URL for `/plan/sorority-trips` (Service, FAQPage, BreadcrumbList), `/spring-break` (TouristTrip) and `/ideas` (ItemList).
+18. **Placeholders:** on the preview, TODO markers show on `/plan/formals` and `/faq#custom-trips`. On production, none do, and Formals has no FAQ markup until its answers are written.
 
 Automated: `npm test` covers the form rules, pre-fill links, the CHECK lists against the migration, the team email, referral links on `/plan` and `/ideas`, robots, llms.txt, and the content rules.

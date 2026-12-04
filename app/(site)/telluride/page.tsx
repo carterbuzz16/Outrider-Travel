@@ -330,7 +330,7 @@ export default async function TelluridePage() {
   const theRest = TRIP_WHAT_YOU_GET.filter((item) => !item.image);
 
   const page = (
-    <main className="scheme-light scheme-paint">
+    <main className="scheme-light scheme-paint accent-ski">
       {/* For search and AI answers (1 December 2026): the open departures as
           TouristTrip offers from the same trips this page shows, and where the
           page sits. Markup only; nothing on the page changes. */}

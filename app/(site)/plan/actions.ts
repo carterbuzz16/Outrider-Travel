@@ -7,12 +7,13 @@ import { clientIp } from "@/lib/client-ip";
 import { sendEmail, getFromAddress } from "@/lib/email/send";
 import { renderTripRequest, type TripRequestMeta } from "@/lib/email/trip-request";
 import { lookupAmbassadorCode, referralCodeFromCookie } from "@/lib/referral";
-import { cleanSignupContext } from "@/lib/signup-context";
 import { getAppUrl } from "@/lib/site-url";
 import { CONTACT } from "@/lib/site-content";
 import { tripIdeaBySlug } from "@/lib/trip-ideas";
 import {
+  SITE_PATH,
   TRIP_REQUEST_ERRORS,
+  cleanLeadSource,
   validateTripRequest,
   type CleanTripRequest,
   type TripRequestErrors,
@@ -21,14 +22,16 @@ import {
 import type { Database } from "@/types/supabase";
 
 /**
- * "Plan your trip" (1 December 2026): a custom trip request.
+ * "Plan your trip": a custom trip request (1 December 2026; one short form
+ * since 4 December).
  *
- * Two destinations, like the ambassador application: the trip_requests table
- * is what the team works from (/admin/leads), and an email to bookings@ tells
- * Carter the moment it arrives. Either one is enough to count as received. If
- * the table write fails, the email carries the whole request and says it was
- * not saved, so a lead is never lost to a database hiccup; only when both fail
- * is the visitor asked to try again.
+ * The point is speed to reply: Carter texts or calls within the hour. So the
+ * row is written first (it is what /admin/leads works from) and then Carter is
+ * emailed at once, with the number as tap-to-text and tap-to-call links at the
+ * top. Either one is enough to count as received. If the table write fails,
+ * the email carries the whole request and says it was not saved, so a lead is
+ * never lost to a database hiccup; only when both fail is the visitor asked
+ * to try again.
  *
  * An ambassador who sent the visitor gets the credit: their ?ref= link set the
  * outrider_ref cookie (middleware.ts), and any live ambassador code counts
@@ -41,7 +44,10 @@ export type PlanResult =
   | { ok: true }
   | { ok: false; message: string; fieldErrors?: TripRequestErrors };
 
-/** Where the form was, and the visit's first-touch tags (useWaitlistSignup's captureFirstTouch). */
+/**
+ * Where the form was, and the visit's first-touch tags
+ * (captureFirstTouch in components/ui/useWaitlistSignup.ts).
+ */
 export type PlanContext = {
   sourcePath?: string;
   idea?: string;
@@ -49,13 +55,15 @@ export type PlanContext = {
   source?: string;
   medium?: string;
   campaign?: string;
+  content?: string;
+  term?: string;
+  fbclid?: string;
   referrer?: string;
 };
 
 const FAILED: PlanResult = { ok: false, message: TRIP_REQUEST_ERRORS.failed };
 
-// A path on this site, as the form reports it: "/", "/plan", "/ideas/napa".
-const SITE_PATH = /^\/[a-z0-9\-/]{0,100}$/;
+type Row = Database["public"]["Tables"]["trip_requests"]["Insert"];
 
 export async function submitTripRequest(
   rawInput: TripRequestInput,
@@ -92,7 +100,7 @@ export async function submitTripRequest(
 
   const admin = createAdminClient();
   const context = rawContext && typeof rawContext === "object" ? rawContext : {};
-  const tags = cleanSignupContext(context);
+  const source = cleanLeadSource(context);
   const sourcePath = typeof context.sourcePath === "string" && SITE_PATH.test(context.sourcePath) ? context.sourcePath : null;
   const idea = tripIdeaBySlug(typeof context.idea === "string" ? context.idea : null) ?? null;
 
@@ -105,66 +113,56 @@ export async function submitTripRequest(
     console.error("Trip request: the referral lookup failed; saved without credit.", err);
   }
 
-  const row: Database["public"]["Tables"]["trip_requests"]["Insert"] = {
-    group_type: req.groupType,
-    group_size: req.groupSize,
-    school: req.school,
-    organization: req.organization,
-    date_start: req.dateStart,
-    date_end: req.dateEnd,
-    dates_flexible: req.datesFlexible,
-    destinations: req.destinations,
-    help_choose: req.helpChoose,
-    vibes: req.vibes,
-    budget: req.budget,
+  const row: Row = {
     name: req.name,
-    email: req.email,
     phone: req.phone,
-    role: req.role,
-    contact_method: req.contactMethod,
+    email: req.email,
+    organization: req.organization,
+    group_size: req.groupSize,
+    dates: req.dates,
+    destinations: req.destinations,
     notes: req.notes,
     source_path: sourcePath,
     trip_idea: idea?.slug ?? null,
     referral_code: referral?.code ?? null,
-    src: tags.src ?? null,
-    utm_source: tags.source ?? null,
-    utm_medium: tags.medium ?? null,
-    utm_campaign: tags.campaign ?? null,
-    referrer: tags.referrer ?? null,
+    src: source.src,
+    utm_source: source.utmSource,
+    utm_medium: source.utmMedium,
+    utm_campaign: source.utmCampaign,
+    utm_content: source.utmContent,
+    utm_term: source.utmTerm,
+    fbclid: source.fbclid,
+    referrer: source.referrer,
   };
 
-  // In order, not side by side: the email says whether the row was written.
-  const saved = await storeRequest(admin, row);
+  // In order, not side by side: the email says whether the row was written,
+  // and links straight to it.
+  const savedId = await storeRequest(admin, row);
+  const adminUrl = `${getAppUrl()}/admin/leads`;
   const notified = await notifyTeam(req, {
     sourcePath,
     ideaName: idea?.name ?? null,
     referral: referral ? `${referral.name} (${referral.code})` : null,
-    src: row.src ?? null,
-    utmSource: row.utm_source ?? null,
-    utmMedium: row.utm_medium ?? null,
-    utmCampaign: row.utm_campaign ?? null,
-    referrer: row.referrer ?? null,
-    adminUrl: `${getAppUrl()}/admin/leads`,
-  }, saved);
+    source,
+    leadUrl: savedId ? `${adminUrl}#lead-${savedId}` : adminUrl,
+  }, savedId !== null);
 
-  if (!saved && !notified) return FAILED;
+  if (savedId === null && !notified) return FAILED;
   return { ok: true };
 }
 
-async function storeRequest(
-  admin: ReturnType<typeof createAdminClient>,
-  row: Database["public"]["Tables"]["trip_requests"]["Insert"],
-): Promise<boolean> {
+/** The new row's id, or null when it was not written. */
+async function storeRequest(admin: ReturnType<typeof createAdminClient>, row: Row): Promise<string | null> {
   try {
-    const { error } = await admin.from("trip_requests").insert(row);
-    if (!error) return true;
+    const { data, error } = await admin.from("trip_requests").insert(row).select("id").single();
+    if (!error && data) return data.id;
     // 42P01 / PGRST205 mean the table is missing: the trip_requests SQL has
     // not been run on this database yet.
-    console.error(`TRIP REQUEST NOT SAVED: ${error.code} ${error.message}`);
-    return false;
+    console.error(`TRIP REQUEST NOT SAVED: ${error?.code} ${error?.message}`);
+    return null;
   } catch (err) {
     console.error("TRIP REQUEST NOT SAVED: the insert threw.", err);
-    return false;
+    return null;
   }
 }
 
@@ -175,10 +173,10 @@ function inbox(): string {
 
 async function notifyTeam(req: CleanTripRequest, meta: TripRequestMeta, saved: boolean): Promise<boolean> {
   try {
-    const { subject, text } = renderTripRequest(req, meta, { saved });
+    const { subject, text, html } = renderTripRequest(req, meta, { saved });
     // The requester's address goes in reply-to, never in `from` (sending as
     // them would fail SPF on our domain), so Reply answers them.
-    await sendEmail({ from: getFromAddress(), to: inbox(), replyTo: req.email, subject, text });
+    await sendEmail({ from: getFromAddress(), to: inbox(), replyTo: req.email, subject, text, html });
     return true;
   } catch (err) {
     console.error(

@@ -151,7 +151,7 @@ export default function HowItWorksPage() {
             Tell us about your group
           </h2>
           <p className="m-0 max-w-[44ch] font-body text-lede leading-[1.55] text-[--text-secondary]">
-            Three short steps. Small groups. Well scouted.
+            One short form. Small groups. Well scouted.
           </p>
           <Button href={planHref()} variant="primary" size="lg">
             Plan your trip

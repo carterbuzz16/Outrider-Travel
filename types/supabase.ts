@@ -659,26 +659,19 @@ export type Database = {
       trip_requests: {
         Row: {
           admin_notes: string | null
-          budget: string
-          contact_method: string
           created_at: string
-          date_end: string | null
-          date_start: string | null
-          dates_flexible: boolean
+          dates: string | null
           destinations: string | null
           email: string
-          group_size: string
-          group_type: string
-          help_choose: boolean
+          fbclid: string | null
+          group_size: string | null
           id: string
           name: string
           notes: string | null
           organization: string | null
-          phone: string | null
+          phone: string
           referral_code: string | null
           referrer: string | null
-          role: string
-          school: string
           source_path: string | null
           src: string | null
           status: string
@@ -686,32 +679,26 @@ export type Database = {
           trip_idea: string | null
           updated_at: string
           utm_campaign: string | null
+          utm_content: string | null
           utm_medium: string | null
           utm_source: string | null
-          vibes: string[]
+          utm_term: string | null
         }
         Insert: {
           admin_notes?: string | null
-          budget: string
-          contact_method: string
           created_at?: string
-          date_end?: string | null
-          date_start?: string | null
-          dates_flexible?: boolean
+          dates?: string | null
           destinations?: string | null
           email: string
-          group_size: string
-          group_type: string
-          help_choose?: boolean
+          fbclid?: string | null
+          group_size?: string | null
           id?: string
           name: string
           notes?: string | null
           organization?: string | null
-          phone?: string | null
+          phone: string
           referral_code?: string | null
           referrer?: string | null
-          role: string
-          school: string
           source_path?: string | null
           src?: string | null
           status?: string
@@ -719,32 +706,26 @@ export type Database = {
           trip_idea?: string | null
           updated_at?: string
           utm_campaign?: string | null
+          utm_content?: string | null
           utm_medium?: string | null
           utm_source?: string | null
-          vibes?: string[]
+          utm_term?: string | null
         }
         Update: {
           admin_notes?: string | null
-          budget?: string
-          contact_method?: string
           created_at?: string
-          date_end?: string | null
-          date_start?: string | null
-          dates_flexible?: boolean
+          dates?: string | null
           destinations?: string | null
           email?: string
-          group_size?: string
-          group_type?: string
-          help_choose?: boolean
+          fbclid?: string | null
+          group_size?: string | null
           id?: string
           name?: string
           notes?: string | null
           organization?: string | null
-          phone?: string | null
+          phone?: string
           referral_code?: string | null
           referrer?: string | null
-          role?: string
-          school?: string
           source_path?: string | null
           src?: string | null
           status?: string
@@ -752,9 +733,10 @@ export type Database = {
           trip_idea?: string | null
           updated_at?: string
           utm_campaign?: string | null
+          utm_content?: string | null
           utm_medium?: string | null
           utm_source?: string | null
-          vibes?: string[]
+          utm_term?: string | null
         }
         Relationships: []
       }

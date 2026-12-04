@@ -32,7 +32,7 @@ import { DISPLAY, PlanningSteps, QuestionList, TEXT_LINK, answered } from "../ho
  * sections. All of it is in the server HTML.
  *
  * In page order: the answer and "Plan your trip" (pre-filled with this kind of
- * group), the Beach Club first on the spring break page, who it's for, how
+ * group), the Beach Club first on the spring break page, how
  * planning works (espresso, big numbers), what we plan and what it costs, the
  * ideas that suit, questions, and a close.
  *
@@ -77,7 +77,7 @@ export default async function UseCasePage({ params }: Props) {
 
   const siteUrl = getAppUrl();
   const path = `/plan/${useCase.slug}`;
-  const href = planHref({ groupType: useCase.groupType ?? undefined, vibes: useCase.vibes });
+  const href = planHref({ from: path });
   const ideas = useCase.ideas.map((s) => tripIdeaBySlug(s)).filter((idea): idea is TripIdea => Boolean(idea));
   const isSpringBreak = useCase.slug === "spring-break";
   const beachFrom = isSpringBreak ? await beachClubFrom() : null;
@@ -159,29 +159,6 @@ export default async function UseCasePage({ params }: Props) {
           </div>
         </section>
       )}
-
-      <section className="shell py-16 md:py-24" aria-labelledby="who-heading">
-        <div className="grid gap-10 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-20">
-          <h2 id="who-heading" className="t-heading m-0 text-[--text]">
-            {isSpringBreak ? "When to plan your own" : "Who it's for"}
-          </h2>
-          <div>
-            {useCase.whoFor.map((paragraph) => (
-              <p key={paragraph.slice(0, 32)} className="m-0 mb-5 max-w-measure font-body text-lede leading-[1.6] text-[--text-secondary]">
-                {paragraph}
-              </p>
-            ))}
-            <h3 className="t-label m-0 mt-10 text-[--text-secondary]">Trips we plan</h3>
-            <ul className="m-0 mt-5 flex list-none flex-col gap-3 p-0">
-              {useCase.tripKinds.map((kind) => (
-                <li key={kind} className="font-display text-display-s font-medium tracking-title text-[--text]">
-                  {kind}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
 
       <section className="scheme-espresso scheme-paint" aria-labelledby="how-heading">
         <div className="shell py-20 md:py-28">

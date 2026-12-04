@@ -1,30 +1,43 @@
--- Custom trip requests from "Plan your trip" (1 December 2026), when custom
--- trips for fraternities, sororities, friend groups, formals, senior trips and
--- study-abroad weekends became a real offer beside the two clubs. One row per
--- request; the team works them in /admin/leads, moving each through
--- new -> contacted -> quoted -> booked (or lost).
+-- Custom trip requests from "Plan your trip" (/plan). Custom trips for
+-- fraternities, sororities, friend groups, formals, senior trips and
+-- study-abroad weekends became a real offer on 1 December 2026; on 4 December
+-- the form became one short screen built for Instagram traffic on a phone, so
+-- Carter can text or call within the hour. One row per request; Carter works
+-- them in /admin/leads, moving each through new -> contacted -> booked (or
+-- dead).
+--
+-- Not yet run anywhere as of 4 December 2026, so this is the whole table, not
+-- an ALTER. Paste it into the Supabase SQL editor once, before the branch
+-- deploys.
 --
 -- Written only by app/(site)/plan/actions.ts through the service-role client,
 -- and read and updated only by /admin/leads, the same shape as
 -- ambassador_applications. Nothing reads it from the browser.
 --
--- The option lists in the CHECKs repeat lib/trip-request.ts (GROUP_TYPES,
--- GROUP_SIZES, VIBES, BUDGETS, ROLES, CONTACT_METHODS, LEAD_STATUSES). The
--- server validates all of it first; these make the table refuse a malformed
--- value from any other writer too. Change one list, change the other.
+-- The option lists in the CHECKs repeat lib/trip-request.ts (GROUP_SIZES,
+-- LEAD_STATUSES). The server validates all of it first; these make the table
+-- refuse a malformed value from any other writer too. Change one list, change
+-- the other.
 --
---   source_path     the page the form was sent from: "/", "/plan",
---                   "/plan/sorority-trips", "/ideas/napa-valley"
---   trip_idea       the lib/trip-ideas.ts slug a "Plan this trip" link carried
---   referral_code   a live ambassador's code, from their ?ref= link (the
---                   outrider_ref cookie). Credit only: custom trips take no
---                   discount here.
---   src, utm_*, referrer
---                   the visit's first-touch campaign tags, as the waitlist
---                   keeps them (components/ui/useWaitlistSignup.ts)
+--   name, phone, email  required: phone as E.164 (+1XXXXXXXXXX for the US)
+--   organization        school and chapter, a club or a company, as typed
+--   group_size          one of the ranges, or null when skipped
+--   dates               rough dates as typed ("spring break 2027")
+--   destinations        a place, a few, or "not sure", as typed
+--   source_path         the page the visitor clicked through from: "/plan",
+--                       "/", "/plan/sorority-trips"
+--   trip_idea           the lib/trip-ideas.ts slug a "Plan this trip" link carried
+--   referral_code       a live ambassador's code, from their ?ref= link (the
+--                       outrider_ref cookie). Credit only: custom trips take no
+--                       discount here.
+--   src, utm_*, fbclid, referrer
+--                       the visit's first-touch campaign tags: the team's own
+--                       ?src=, the utm tags (Instagram's bio link adds
+--                       utm_source=ig, utm_medium=social,
+--                       utm_content=link_in_bio), Meta's click id, and the
+--                       referring site's host name only
 --
--- Additive: a new table, nothing else touched. Guarded, so re-running it is a
--- no-op.
+-- Guarded, so re-running it is a no-op.
 
 CREATE TABLE IF NOT EXISTS public.trip_requests (
   id                 UUID        NOT NULL DEFAULT gen_random_uuid(),
@@ -35,24 +48,13 @@ CREATE TABLE IF NOT EXISTS public.trip_requests (
   status_changed_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   admin_notes        TEXT,
 
-  group_type         TEXT        NOT NULL,
-  group_size         TEXT        NOT NULL,
-  school             TEXT        NOT NULL,
-  organization       TEXT,
-
-  date_start         DATE,
-  date_end           DATE,
-  dates_flexible     BOOLEAN     NOT NULL DEFAULT false,
-  destinations       TEXT,
-  help_choose        BOOLEAN     NOT NULL DEFAULT false,
-  vibes              TEXT[]      NOT NULL DEFAULT '{}',
-  budget             TEXT        NOT NULL,
-
   name               TEXT        NOT NULL,
+  phone              TEXT        NOT NULL,
   email              TEXT        NOT NULL,
-  phone              TEXT,
-  role               TEXT        NOT NULL,
-  contact_method     TEXT        NOT NULL,
+  organization       TEXT,
+  group_size         TEXT,
+  dates              TEXT,
+  destinations       TEXT,
   notes              TEXT,
 
   source_path        TEXT,
@@ -62,43 +64,25 @@ CREATE TABLE IF NOT EXISTS public.trip_requests (
   utm_source         TEXT,
   utm_medium         TEXT,
   utm_campaign       TEXT,
+  utm_content        TEXT,
+  utm_term           TEXT,
+  fbclid             TEXT,
   referrer           TEXT,
 
   CONSTRAINT trip_requests_pkey PRIMARY KEY (id),
   CONSTRAINT trip_requests_status
-    CHECK (status IN ('new', 'contacted', 'quoted', 'booked', 'lost')),
-  CONSTRAINT trip_requests_group_type
-    CHECK (group_type IN ('fraternity', 'sorority', 'friends', 'formal', 'senior', 'study-abroad', 'other')),
+    CHECK (status IN ('new', 'contacted', 'booked', 'dead')),
   CONSTRAINT trip_requests_group_size
-    CHECK (group_size IN ('4-9', '10-19', '20-49', '50-99', '100+')),
-  CONSTRAINT trip_requests_vibes
-    CHECK (vibes <@ ARRAY['ski', 'beach', 'city', 'golf', 'food-wine', 'formal-venue']::TEXT[]),
-  CONSTRAINT trip_requests_budget
-    CHECK (budget IN ('under-1000', '1000-2000', '2000-3500', '3500-plus', 'not-sure')),
-  CONSTRAINT trip_requests_role
-    CHECK (role IN ('organizer', 'social-chair', 'president', 'other')),
-  CONSTRAINT trip_requests_contact_method
-    CHECK (contact_method IN ('text', 'email', 'call')),
-  -- A phone is needed to text or call; only an email-only request may omit it.
-  CONSTRAINT trip_requests_phone_needed
-    CHECK (phone IS NOT NULL OR contact_method = 'email'),
-  CONSTRAINT trip_requests_phone_us
-    CHECK (phone IS NULL OR phone ~ '^\+1[2-9][0-9]{2}[2-9][0-9]{6}$'),
+    CHECK (group_size IS NULL OR group_size IN ('4-9', '10-19', '20-49', '50-99', '100+')),
+  CONSTRAINT trip_requests_phone_e164
+    CHECK (phone ~ '^\+[1-9][0-9]{7,14}$'),
   CONSTRAINT trip_requests_email_lower
     CHECK (email = lower(email) AND char_length(email) BETWEEN 3 AND 254),
-  -- Dates or "flexible": a request always says something about when.
-  CONSTRAINT trip_requests_when
-    CHECK (date_start IS NOT NULL OR dates_flexible),
-  CONSTRAINT trip_requests_date_order
-    CHECK (date_end IS NULL OR date_start IS NULL OR date_end >= date_start),
-  -- A place or "help me choose".
-  CONSTRAINT trip_requests_where
-    CHECK (destinations IS NOT NULL OR help_choose),
   CONSTRAINT trip_requests_field_lengths
     CHECK (
       char_length(name) BETWEEN 1 AND 120
-      AND char_length(school) BETWEEN 1 AND 120
       AND (organization IS NULL OR char_length(organization) BETWEEN 1 AND 120)
+      AND (dates IS NULL OR char_length(dates) BETWEEN 1 AND 120)
       AND (destinations IS NULL OR char_length(destinations) BETWEEN 1 AND 200)
       AND (notes IS NULL OR char_length(notes) <= 1000)
       AND (admin_notes IS NULL OR char_length(admin_notes) <= 4000)
@@ -109,6 +93,9 @@ CREATE TABLE IF NOT EXISTS public.trip_requests (
       AND (utm_source IS NULL OR char_length(utm_source) <= 80)
       AND (utm_medium IS NULL OR char_length(utm_medium) <= 80)
       AND (utm_campaign IS NULL OR char_length(utm_campaign) <= 80)
+      AND (utm_content IS NULL OR char_length(utm_content) <= 80)
+      AND (utm_term IS NULL OR char_length(utm_term) <= 80)
+      AND (fbclid IS NULL OR char_length(fbclid) <= 255)
       AND (referrer IS NULL OR char_length(referrer) <= 80)
     )
 );

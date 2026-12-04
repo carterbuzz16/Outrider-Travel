@@ -6,30 +6,23 @@ import { isDeliverableEmail } from "@/lib/waitlist-signup";
  * once (1 December 2026, when custom trips became a real offer beside the two
  * clubs: Carter, "Yes, the custom trips are a real offer").
  *
- * Imported by the browser (to answer inline, step by step) and by the server
- * action (app/(site)/plan/actions.ts, which is the one that decides, since
- * anything can be POSTed to it). The same arrangement as
- * lib/ambassador-application.ts, for the same reason: one function, so the form
- * never accepts what the server then refuses. The trip_requests table's CHECK
- * constraints (prisma/migrations/20261201120000_trip_requests) repeat the
- * option lists below; change one, change the other.
+ * One short form since 4 December 2026. It began as three steps (the group,
+ * the trip, how to reach you, with budget, role, vibes and date pickers), but
+ * the page exists to turn Instagram traffic into someone Carter can text or
+ * call within the hour, so it now asks only what that call needs and requires
+ * only a way to make it: name, phone and email. Everything else is optional
+ * and free text, because nobody this early knows their dates to the day, and
+ * the call is where the rest gets asked.
  *
- * Every stored value is plain ASCII (so it can be filtered on without thinking
- * about dashes) and every label is what a person reads.
+ * Imported by the browser (to answer inline) and by the server action
+ * (app/(site)/plan/actions.ts, which is the one that decides, since anything
+ * can be POSTed to it). One function, so the form never accepts what the
+ * server then refuses. The trip_requests table's CHECK constraints
+ * (prisma/migrations/20261201120000_trip_requests) repeat GROUP_SIZES and
+ * LEAD_STATUSES; change one, change the other.
  */
 
 // ---- options --------------------------------------------------------------
-
-export const GROUP_TYPES = [
-  { value: "fraternity", label: "Fraternity" },
-  { value: "sorority", label: "Sorority" },
-  { value: "friends", label: "Friend group" },
-  { value: "formal", label: "Formal or event" },
-  { value: "senior", label: "Senior trip" },
-  { value: "study-abroad", label: "Study abroad" },
-  { value: "other", label: "Something else" },
-] as const;
-export type GroupType = (typeof GROUP_TYPES)[number]["value"];
 
 /**
  * Ranges rather than a number box: one tap on a phone, and nobody has a head
@@ -45,7 +38,34 @@ export const GROUP_SIZES = [
 ] as const;
 export type GroupSize = (typeof GROUP_SIZES)[number]["value"];
 
-/** "Trip vibe or priorities", pick any. */
+/**
+ * Where a request is in Carter's pipeline (/admin/leads). New ones are "new".
+ * Carter's four (4 December 2026): new, contacted, booked, dead.
+ */
+export const LEAD_STATUSES = [
+  { value: "new", label: "New" },
+  { value: "contacted", label: "Contacted" },
+  { value: "booked", label: "Booked" },
+  { value: "dead", label: "Dead" },
+] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
+
+/*
+ * Who a page is for, and what a trip idea is like. The form no longer asks
+ * either (4 December 2026); they describe the use-case pages (lib/use-cases.ts)
+ * and the trip ideas (lib/trip-ideas.ts), which still use these words.
+ */
+export const GROUP_TYPES = [
+  { value: "fraternity", label: "Fraternity" },
+  { value: "sorority", label: "Sorority" },
+  { value: "friends", label: "Friend group" },
+  { value: "formal", label: "Formal or event" },
+  { value: "senior", label: "Senior trip" },
+  { value: "study-abroad", label: "Study abroad" },
+  { value: "other", label: "Something else" },
+] as const;
+export type GroupType = (typeof GROUP_TYPES)[number]["value"];
+
 export const VIBES = [
   { value: "ski", label: "Ski" },
   { value: "beach", label: "Beach" },
@@ -56,169 +76,88 @@ export const VIBES = [
 ] as const;
 export type Vibe = (typeof VIBES)[number]["value"];
 
-/**
- * Per person, before flights. These are the visitor's budget buckets, not
- * Outrider's prices: nothing here says what a custom trip costs.
- */
-export const BUDGETS = [
-  { value: "under-1000", label: "Under $1,000" },
-  { value: "1000-2000", label: "$1,000 to $2,000" },
-  { value: "2000-3500", label: "$2,000 to $3,500" },
-  { value: "3500-plus", label: "$3,500 or more" },
-  { value: "not-sure", label: "Not sure yet" },
-] as const;
-export type Budget = (typeof BUDGETS)[number]["value"];
-
-export const ROLES = [
-  { value: "organizer", label: "Organizer" },
-  { value: "social-chair", label: "Social chair" },
-  { value: "president", label: "President" },
-  { value: "other", label: "Other" },
-] as const;
-export type Role = (typeof ROLES)[number]["value"];
-
-export const CONTACT_METHODS = [
-  { value: "text", label: "Text" },
-  { value: "email", label: "Email" },
-  { value: "call", label: "Call" },
-] as const;
-export type ContactMethod = (typeof CONTACT_METHODS)[number]["value"];
-
-/** Where a request is in the team's pipeline (/admin/leads). New ones are "new". */
-export const LEAD_STATUSES = [
-  { value: "new", label: "New" },
-  { value: "contacted", label: "Contacted" },
-  { value: "quoted", label: "Quoted" },
-  { value: "booked", label: "Booked" },
-  { value: "lost", label: "Lost" },
-] as const;
-export type LeadStatus = (typeof LEAD_STATUSES)[number]["value"];
-
 // ---- the form's shape -------------------------------------------------------
 
+/** The form's fields, in the order the page asks them. */
 export type TripRequestInput = {
-  groupType: string;
-  groupSize: string;
-  school: string;
-  organization: string;
-  dateStart: string;
-  dateEnd: string;
-  datesFlexible: boolean;
   destinations: string;
-  helpChoose: boolean;
-  vibes: string[];
-  budget: string;
+  dates: string;
+  groupSize: string;
+  organization: string;
   name: string;
-  email: string;
   phone: string;
-  role: string;
-  contactMethod: string;
+  email: string;
   notes: string;
 };
 
 export type TripRequestField = keyof TripRequestInput;
 export type TripRequestErrors = Partial<Record<TripRequestField, string>>;
 
+export const FIELD_ORDER: TripRequestField[] = [
+  "destinations",
+  "dates",
+  "groupSize",
+  "organization",
+  "name",
+  "phone",
+  "email",
+  "notes",
+];
+
 export const EMPTY_TRIP_REQUEST: TripRequestInput = {
-  groupType: "",
-  groupSize: "",
-  school: "",
-  organization: "",
-  dateStart: "",
-  dateEnd: "",
-  datesFlexible: false,
   destinations: "",
-  helpChoose: false,
-  vibes: [],
-  budget: "",
+  dates: "",
+  groupSize: "",
+  organization: "",
   name: "",
-  email: "",
   phone: "",
-  role: "",
-  contactMethod: "",
+  email: "",
   notes: "",
 };
 
-/**
- * The three steps, in order. Step one is the short one (the brief: "keep step
- * 1 short"): who you are, in three taps and a word. It is also what the home
- * page asks inline, so a visitor who answers it there arrives on /plan at step
- * two.
- */
-export const STEPS: { title: string; fields: TripRequestField[] }[] = [
-  { title: "Your group", fields: ["groupType", "groupSize", "school", "organization"] },
-  {
-    title: "The trip",
-    fields: ["dateStart", "dateEnd", "datesFlexible", "destinations", "helpChoose", "vibes", "budget"],
-  },
-  { title: "How to reach you", fields: ["name", "role", "contactMethod", "email", "phone", "notes"] },
-];
-
 /** What validation hands back: every field checked, typed and trimmed. */
 export type CleanTripRequest = {
-  groupType: GroupType;
-  groupSize: GroupSize;
-  school: string;
-  /** Chapter or organization. Optional: null when blank. */
-  organization: string | null;
-  /** YYYY-MM-DD, or null when the dates are flexible and none were given. */
-  dateStart: string | null;
-  dateEnd: string | null;
-  datesFlexible: boolean;
+  /** A place, a few, or "not sure". Null when blank. */
   destinations: string | null;
-  helpChoose: boolean;
-  vibes: Vibe[];
-  budget: Budget;
+  /** Rough dates as typed ("spring break", "a weekend in April"). Null when blank. */
+  dates: string | null;
+  groupSize: GroupSize | null;
+  /** School, chapter, club or company. Null when blank. */
+  organization: string | null;
   name: string;
+  /** E.164: +1XXXXXXXXXX for US numbers, +<country><number> otherwise. */
+  phone: string;
   /** Lowercased. */
   email: string;
-  /** +1XXXXXXXXXX. Null only when they asked for email and left it blank. */
-  phone: string | null;
-  role: Role;
-  contactMethod: ContactMethod;
   notes: string | null;
 };
 
 // Error copy lives here so the browser and the server say the same thing.
 export const TRIP_REQUEST_ERRORS = {
-  groupType: "Pick the kind of group.",
   groupSize: "Pick roughly how many of you.",
-  school: "Enter your school.",
   text: "Keep it to letters, numbers and ordinary punctuation.",
-  dateStart: "Pick a date, or tick that your dates are flexible.",
-  dateInvalid: "Enter a real date.",
-  datePast: "Pick a date from today on.",
-  dateFar: "Pick a date in the next three years.",
-  dateEnd: "The last date has to be on or after the first.",
-  dateSpan: "Keep the range to a year or less.",
-  destinations: "Tell us where, or tick that you want help choosing.",
-  vibes: "Pick from the list.",
-  budget: "Pick a budget, or Not sure yet.",
   name: "Enter your name.",
   nameChars: "Use letters, spaces, hyphens or apostrophes.",
+  phone: "Add your phone number.",
+  phoneInvalid: "Enter a 10-digit number, like 205 555 0123, or start with + for one outside the US.",
   email: "Enter a valid email.",
-  phone: "Enter a 10-digit US phone number, like 205 555 0123.",
-  phoneNeeded: "Add a phone number so we can text or call you.",
-  role: "Pick your role in the group.",
-  contactMethod: "Pick how you want to hear from us.",
   notesLong: `Keep it under ${1000} characters.`,
   /** For anything that is not a field's fault. */
   failed: "Something went wrong. Try again in a moment.",
 } as const;
 
 export const NOTES_MAX = 1000;
-const TEXT_MAX = 120;
-const DESTINATIONS_MAX = 200;
+export const TEXT_MAX = 120;
+export const DESTINATIONS_MAX = 200;
 
 // The waitlist's name rule (lib/waitlist-signup.ts): letters in any script and
 // the punctuation real names carry, nothing else.
 const NAME_PATTERN = new RegExp("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'’\\-]*$", "u");
-// Free text (school, chapter, places): only what has no business in a column
+// Free text (group, dates, places): only what has no business in a column
 // that ends up in the team's email is refused, the ambassador form's rule.
 const FREE_TEXT_FORBIDDEN = new RegExp("[<>\\u0000-\\u001f\\u007f]");
 const HAS_WORD = new RegExp("[\\p{L}\\p{N}]", "u");
 const NOTES_CONTROL = new RegExp("[\\u0000-\\u0009\\u000b-\\u001f\\u007f]", "g");
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function clean(raw: unknown): string {
   return String(raw ?? "")
@@ -244,9 +183,6 @@ function isOption<T extends string>(options: ReadonlyArray<{ value: T }>, value:
 export const isGroupType = (value: unknown): value is GroupType => isOption(GROUP_TYPES, value);
 export const isGroupSize = (value: unknown): value is GroupSize => isOption(GROUP_SIZES, value);
 export const isVibe = (value: unknown): value is Vibe => isOption(VIBES, value);
-export const isBudget = (value: unknown): value is Budget => isOption(BUDGETS, value);
-export const isRole = (value: unknown): value is Role => isOption(ROLES, value);
-export const isContactMethod = (value: unknown): value is ContactMethod => isOption(CONTACT_METHODS, value);
 export const isLeadStatus = (value: unknown): value is LeadStatus => isOption(LEAD_STATUSES, value);
 
 function checkFreeText(value: string, max: number): string | undefined {
@@ -256,174 +192,107 @@ function checkFreeText(value: string, max: number): string | undefined {
   return undefined;
 }
 
-/** Days since 1970 for a YYYY-MM-DD that names a real day, else null. */
-function dayNumber(value: string): number | null {
-  const m = ISO_DATE.exec(value);
-  if (!m) return null;
-  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const ms = Date.UTC(year, month - 1, day);
-  const date = new Date(ms);
-  // Date.UTC rolls Feb 30 into March; a real day comes back unchanged.
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return Math.round(ms / 86_400_000);
+/**
+ * A number Carter can text or call from his iPhone, as E.164, or null.
+ *
+ * US numbers are checked properly (lib/phone.ts): that is nearly every
+ * student. A number written with a + and a country code other than 1 is taken
+ * on its digits alone (8 to 15 of them, E.164's range), so an international
+ * student is never turned away by a form that only knows the US plan.
+ */
+export function normalizeLeadPhone(raw: string): string | null {
+  const value = String(raw ?? "").trim();
+  if (!value || value.length > 30) return null;
+  const us = normalizeUsPhone(value);
+  if (us) return us;
+  if (!/^\+[\d\s().\-]+$/.test(value)) return null;
+  const digits = value.replace(/\D/g, "");
+  if (digits.startsWith("1") || digits.startsWith("0")) return null;
+  if (digits.length < 8 || digits.length > 15) return null;
+  return `+${digits}`;
 }
 
-/**
- * Checks every field and returns the clean request, or the error for each
- * field that is wrong. `now` is for the tests; the date rules are measured in
- * UTC days with one day of slack, so a visitor in Alabama late at night is not
- * told that "today" is in the past.
- */
+/** Checks every field and returns the clean request, or the error for each field that is wrong. */
 export function validateTripRequest(
   raw: Partial<Record<TripRequestField, unknown>>,
-  now: Date = new Date(),
 ): { ok: true; data: CleanTripRequest } | { ok: false; errors: TripRequestErrors } {
   const errors: TripRequestErrors = {};
 
-  const groupType = raw.groupType;
-  const groupSize = raw.groupSize;
-  if (!isGroupType(groupType)) errors.groupType = TRIP_REQUEST_ERRORS.groupType;
-  if (!isGroupSize(groupSize)) errors.groupSize = TRIP_REQUEST_ERRORS.groupSize;
-
-  const school = clean(raw.school);
-  if (!school) errors.school = TRIP_REQUEST_ERRORS.school;
-  else {
-    const e = checkFreeText(school, TEXT_MAX);
-    if (e) errors.school = e;
+  // ---- the trip, all optional
+  const destinations = clean(raw.destinations);
+  if (destinations) {
+    const e = checkFreeText(destinations, DESTINATIONS_MAX);
+    if (e) errors.destinations = e;
   }
+  const dates = clean(raw.dates);
+  if (dates) {
+    const e = checkFreeText(dates, TEXT_MAX);
+    if (e) errors.dates = e;
+  }
+  const groupSizeRaw = typeof raw.groupSize === "string" ? raw.groupSize : "";
+  if (groupSizeRaw && !isGroupSize(groupSizeRaw)) errors.groupSize = TRIP_REQUEST_ERRORS.groupSize;
+  const groupSize = isGroupSize(groupSizeRaw) ? groupSizeRaw : null;
   const organization = clean(raw.organization);
   if (organization) {
     const e = checkFreeText(organization, TEXT_MAX);
     if (e) errors.organization = e;
   }
 
-  // ---- dates
-  const datesFlexible = raw.datesFlexible === true || raw.datesFlexible === "true" || raw.datesFlexible === "on";
-  const dateStart = String(raw.dateStart ?? "").trim();
-  const dateEnd = String(raw.dateEnd ?? "").trim();
-  const today = Math.floor(now.getTime() / 86_400_000);
-  const start = dateStart ? dayNumber(dateStart) : null;
-  const end = dateEnd ? dayNumber(dateEnd) : null;
-  if (!dateStart) {
-    if (!datesFlexible) errors.dateStart = TRIP_REQUEST_ERRORS.dateStart;
-  } else if (start === null) errors.dateStart = TRIP_REQUEST_ERRORS.dateInvalid;
-  else if (start < today - 1) errors.dateStart = TRIP_REQUEST_ERRORS.datePast;
-  else if (start > today + 3 * 366) errors.dateStart = TRIP_REQUEST_ERRORS.dateFar;
-  if (dateEnd) {
-    if (end === null) errors.dateEnd = TRIP_REQUEST_ERRORS.dateInvalid;
-    else if (start !== null && end < start) errors.dateEnd = TRIP_REQUEST_ERRORS.dateEnd;
-    else if (start !== null && end - start > 366) errors.dateEnd = TRIP_REQUEST_ERRORS.dateSpan;
-    else if (start === null && !dateStart && end < today - 1) errors.dateEnd = TRIP_REQUEST_ERRORS.datePast;
-  }
-
-  // ---- where and what
-  const helpChoose = raw.helpChoose === true || raw.helpChoose === "true" || raw.helpChoose === "on";
-  const destinations = clean(raw.destinations);
-  if (!destinations && !helpChoose) errors.destinations = TRIP_REQUEST_ERRORS.destinations;
-  else if (destinations) {
-    const e = checkFreeText(destinations, DESTINATIONS_MAX);
-    if (e) errors.destinations = e;
-  }
-
-  const rawVibes = Array.isArray(raw.vibes) ? raw.vibes : [];
-  if (rawVibes.length > VIBES.length || !rawVibes.every(isVibe)) errors.vibes = TRIP_REQUEST_ERRORS.vibes;
-  // In the list's order, once each, whatever order they were ticked in.
-  const vibes = VIBES.map((v) => v.value).filter((v) => rawVibes.includes(v));
-
-  const budget = raw.budget;
-  if (!isBudget(budget)) errors.budget = TRIP_REQUEST_ERRORS.budget;
-
-  // ---- who
+  // ---- who, the three that are required
   const name = clean(raw.name);
   if (!name) errors.name = TRIP_REQUEST_ERRORS.name;
   else if (name.length > TEXT_MAX || !NAME_PATTERN.test(name)) errors.name = TRIP_REQUEST_ERRORS.nameChars;
+
+  const phoneTyped = String(raw.phone ?? "").trim();
+  const phone = phoneTyped ? normalizeLeadPhone(phoneTyped) : null;
+  if (!phoneTyped) errors.phone = TRIP_REQUEST_ERRORS.phone;
+  else if (!phone) errors.phone = TRIP_REQUEST_ERRORS.phoneInvalid;
 
   // Refused when too long, never cut down: a truncated address is a different one.
   const email = String(raw.email ?? "").trim().toLowerCase();
   if (!isDeliverableEmail(email)) errors.email = TRIP_REQUEST_ERRORS.email;
 
-  const contactMethod = raw.contactMethod;
-  if (!isContactMethod(contactMethod)) errors.contactMethod = TRIP_REQUEST_ERRORS.contactMethod;
-
-  // Needed to text or call; optional only for someone who asked for email.
-  const phoneTyped = String(raw.phone ?? "").trim();
-  const phone = phoneTyped ? normalizeUsPhone(phoneTyped) : null;
-  if (phoneTyped && !phone) errors.phone = TRIP_REQUEST_ERRORS.phone;
-  else if (!phoneTyped && contactMethod !== "email") errors.phone = TRIP_REQUEST_ERRORS.phoneNeeded;
-
-  const role = raw.role;
-  if (!isRole(role)) errors.role = TRIP_REQUEST_ERRORS.role;
-
   const notes = cleanNotes(raw.notes);
   if (notes.length > NOTES_MAX) errors.notes = TRIP_REQUEST_ERRORS.notesLong;
 
-  if (
-    Object.keys(errors).length > 0 ||
-    !isGroupType(groupType) ||
-    !isGroupSize(groupSize) ||
-    !isBudget(budget) ||
-    !isRole(role) ||
-    !isContactMethod(contactMethod)
-  ) {
-    return { ok: false, errors };
-  }
+  if (Object.keys(errors).length > 0 || !phone) return { ok: false, errors };
 
   return {
     ok: true,
     data: {
-      groupType,
-      groupSize,
-      school,
-      organization: organization || null,
-      dateStart: dateStart || null,
-      dateEnd: dateEnd || null,
-      datesFlexible,
       destinations: destinations || null,
-      helpChoose,
-      vibes,
-      budget,
+      dates: dates || null,
+      groupSize,
+      organization: organization || null,
       name,
-      email,
       phone,
-      role,
-      contactMethod,
+      email,
       notes: notes || null,
     },
   };
 }
 
-/** The errors that belong to one step (0, 1 or 2), for the form's Continue. */
-export function stepErrors(step: number, errors: TripRequestErrors): TripRequestErrors {
-  const fields = STEPS[step]?.fields ?? [];
-  const out: TripRequestErrors = {};
-  for (const field of fields) if (errors[field]) out[field] = errors[field];
-  return out;
-}
-
-/** The first step with an error, or -1. */
-export function firstStepWithErrors(errors: TripRequestErrors): number {
-  return STEPS.findIndex((step) => step.fields.some((field) => errors[field]));
+/** The first field, in the page's order, that has an error. */
+export function firstErrorField(errors: TripRequestErrors): TripRequestField | undefined {
+  return FIELD_ORDER.find((field) => errors[field]);
 }
 
 // ---- prefill ------------------------------------------------------------------
 
 /**
- * What a link can fill in before the visitor touches the form: /plan?type=sorority
- * from a use-case page, ?idea=napa-valley from a trip idea, and ?type=&size=&school=
- * from the home page's first step. Anything that is not a valid answer is
- * dropped, never repaired, so a hand-edited link can only ever pre-select a
- * real option.
+ * What a link can bring to the form: ?idea=napa-valley from a trip idea fills
+ * "Where to?" with the idea's place, and ?from=/plan/sorority-trips says which
+ * page the visitor clicked through from, which Carter sees on the lead.
+ * Anything that is not valid is dropped, never repaired.
  *
- * These parameter names are a contract with every "Plan this trip" link
- * (planHref below), so build links with planHref rather than by hand.
+ * These parameter names are a contract with every link into the form, so build
+ * links with planHref rather than by hand.
  */
 export type PlanPrefill = {
-  groupType?: GroupType;
-  groupSize?: GroupSize;
-  school?: string;
-  vibes?: Vibe[];
   /** A slug in lib/trip-ideas.ts; checked against that list by the caller. */
   idea?: string;
+  /** A path on this site: "/", "/plan/sorority-trips". */
+  from?: string;
 };
 
 type Params = Record<string, string | string[] | undefined>;
@@ -433,38 +302,25 @@ function first(value: string | string[] | undefined): string | undefined {
 }
 
 export const IDEA_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A path on this site, as a link reports it: "/", "/plan/sorority-trips", "/ideas/napa". */
+export const SITE_PATH = /^\/[a-z0-9\-/]{0,100}$/;
 
 export function parsePlanPrefill(params: Params): PlanPrefill {
   const out: PlanPrefill = {};
-  const type = first(params.type);
-  if (isGroupType(type)) out.groupType = type;
-  const size = first(params.size);
-  if (isGroupSize(size)) out.groupSize = size;
-  const school = clean(first(params.school));
-  if (school && !checkFreeText(school, TEXT_MAX)) out.school = school;
-  const vibe = first(params.vibe);
-  if (vibe) {
-    const vibes = vibe.split(",").filter(isVibe);
-    if (vibes.length > 0) out.vibes = VIBES.map((v) => v.value).filter((v) => vibes.includes(v));
-  }
   const idea = first(params.idea);
   if (idea && idea.length <= 60 && IDEA_SLUG.test(idea)) out.idea = idea;
+  const from = first(params.from);
+  // "home" is what the first version of the home page sent.
+  if (from === "home") out.from = "/";
+  else if (from && SITE_PATH.test(from)) out.from = from;
   return out;
 }
 
-/** True when a prefill already answers all of step one, so /plan opens on step two. */
-export function prefillCompletesStepOne(prefill: PlanPrefill): boolean {
-  return Boolean(prefill.groupType && prefill.groupSize && prefill.school);
-}
-
-/** The link to /plan that pre-fills these answers. */
+/** The link to /plan that carries these. */
 export function planHref(prefill: PlanPrefill = {}, hash = ""): string {
   const params = new URLSearchParams();
-  if (prefill.groupType) params.set("type", prefill.groupType);
-  if (prefill.groupSize) params.set("size", prefill.groupSize);
-  if (prefill.school) params.set("school", prefill.school);
-  if (prefill.vibes && prefill.vibes.length > 0) params.set("vibe", prefill.vibes.join(","));
   if (prefill.idea) params.set("idea", prefill.idea);
+  if (prefill.from) params.set("from", prefill.from);
   const query = params.toString();
   return `/plan${query ? `?${query}` : ""}${hash}`;
 }
@@ -478,28 +334,89 @@ function labelFrom<T extends string>(options: ReadonlyArray<{ value: T; label: s
 export const groupTypeLabel = (v: string) => labelFrom(GROUP_TYPES, v);
 export const groupSizeLabel = (v: string) => labelFrom(GROUP_SIZES, v);
 export const vibeLabel = (v: string) => labelFrom(VIBES, v);
-export const budgetLabel = (v: string) => labelFrom(BUDGETS, v);
-export const roleLabel = (v: string) => labelFrom(ROLES, v);
-export const contactMethodLabel = (v: string) => labelFrom(CONTACT_METHODS, v);
 export const leadStatusLabel = (v: string) => labelFrom(LEAD_STATUSES, v);
 
-/** "Mar 8, 2027", from a stored YYYY-MM-DD, without the time zone moving the day. */
-export function formatRequestDate(value: string): string {
-  const day = dayNumber(value);
-  if (day === null) return value;
-  return new Date(day * 86_400_000).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+// ---- where the visitor came from ---------------------------------------------
+
+/**
+ * The visit's campaign tags as the browser reports them (captureFirstTouch in
+ * components/ui/useWaitlistSignup.ts, the first page of the tab): Instagram's
+ * own link-in-bio tags (utm_source=ig, utm_medium=social,
+ * utm_content=link_in_bio), an ad's utm tags, Meta's click id and the
+ * referring site.
+ */
+export type LeadSource = {
+  src: string | null;
+  utmSource: string | null;
+  utmMedium: string | null;
+  utmCampaign: string | null;
+  utmContent: string | null;
+  utmTerm: string | null;
+  fbclid: string | null;
+  /** The referring site's host name only ("l.instagram.com"), never a full URL. */
+  referrer: string | null;
+};
+
+const TAG = /^[\w.\-+ /:|]+$/;
+// Meta's click ids are URL-safe base64 with underscores and hyphens.
+const FBCLID = /^[A-Za-z0-9_\-]{10,255}$/;
+
+/**
+ * Everything arrives from the browser, so each value is checked against a
+ * plain pattern and a length, and anything that does not fit is dropped rather
+ * than repaired: these end up in an email body and a column.
+ */
+export function cleanLeadSource(raw: unknown): LeadSource {
+  const get = (key: string): unknown => (raw && typeof raw === "object" ? (raw as Record<string, unknown>)[key] : undefined);
+  const tag = (key: string, max = 80): string | null => {
+    const value = get(key);
+    if (typeof value !== "string") return null;
+    const token = value.trim();
+    return token && token.length <= max && TAG.test(token) ? token : null;
+  };
+  const src = get("src");
+  const fbclid = get("fbclid");
+  const referrer = get("referrer");
+  return {
+    // Lowercased: it is the column people filter on (lib/signup-context.ts).
+    src: typeof src === "string" && /^[a-z0-9_-]{1,40}$/.test(src.trim().toLowerCase()) ? src.trim().toLowerCase() : null,
+    utmSource: tag("source"),
+    utmMedium: tag("medium"),
+    utmCampaign: tag("campaign"),
+    utmContent: tag("content"),
+    utmTerm: tag("term"),
+    fbclid: typeof fbclid === "string" && FBCLID.test(fbclid.trim()) ? fbclid.trim() : null,
+    referrer:
+      typeof referrer === "string" && /^[a-z0-9.\-]{1,80}$/i.test(referrer.trim()) ? referrer.trim().toLowerCase() : null,
+  };
 }
 
-/** "Mar 8, 2027 to Mar 12, 2027 (flexible)", for the email and the admin list. */
-export function datesSummary(req: { dateStart: string | null; dateEnd: string | null; datesFlexible: boolean }): string {
-  const parts: string[] = [];
-  if (req.dateStart) parts.push(formatRequestDate(req.dateStart));
-  if (req.dateEnd) parts.push(`to ${formatRequestDate(req.dateEnd)}`);
-  if (parts.length === 0) return "Flexible, none given";
-  return `${parts.join(" ")}${req.datesFlexible ? " (flexible)" : ""}`;
+/** "utm_source=ig, utm_medium=social, from l.instagram.com", for the email and the admin card. */
+export function sourceSummary(source: LeadSource): string {
+  return [
+    source.src && `src=${source.src}`,
+    source.utmSource && `utm_source=${source.utmSource}`,
+    source.utmMedium && `utm_medium=${source.utmMedium}`,
+    source.utmCampaign && `utm_campaign=${source.utmCampaign}`,
+    source.utmContent && `utm_content=${source.utmContent}`,
+    source.utmTerm && `utm_term=${source.utmTerm}`,
+    source.referrer && `from ${source.referrer}`,
+    source.fbclid && "Meta click id",
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+/**
+ * One word for where a lead came from, for the subject line and the admin
+ * card: Instagram when any of the tags or the referrer say so.
+ */
+export function sourceChannel(source: LeadSource): string | null {
+  const hay = [source.utmSource, source.referrer].filter(Boolean).join(" ").toLowerCase();
+  if (/\b(ig|instagram)\b|instagram\.com/.test(hay)) return "Instagram";
+  if (/\b(fb|facebook)\b|facebook\.com/.test(hay)) return "Facebook";
+  if (/tiktok/.test(hay)) return "TikTok";
+  if (source.fbclid) return "Instagram or Facebook";
+  if (source.utmSource) return source.utmSource;
+  return source.referrer;
 }

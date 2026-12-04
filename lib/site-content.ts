@@ -130,12 +130,11 @@ export const HOME = {
     { label: "Club trips", href: "/trips" },
     { label: "Become an ambassador", href: "/ambassador" },
   ],
-  // The home page's first step of the request form, asked inline: who you are
-  // in three taps and a word, then Continue opens /plan on step two.
+  // The way into the request form (/plan), one short screen since 4 December 2026.
   plan: {
     title: "Plan your trip",
     line: "Fraternities, sororities, formals, senior trips and friend groups of four or more. Tell us who's going and we'll plan the rest.",
-    cta: "Continue",
+    cta: "Plan your trip",
   },
   // Over the two club columns, now that they are one of three ways in.
   clubs: {
@@ -156,7 +155,7 @@ export const PLAN = {
   headline: "Plan your trip",
   answer:
     "Outrider plans custom trips for fraternities, sororities, formals, senior trips, study-abroad weekends and friend groups of four or more.",
-  lede: "Tell us about your group in three short steps. We'll come back with a plan.",
+  lede: "Tell us where you want to go and who's coming. We'll text you to plan it.",
   // The steps beside the form are PLANNING_STEPS (lib/custom-trips.ts), written once.
   clubsNote: "Want one of our own weeks instead? The Ski Club and the Beach Club run set dates you can book on your own.",
 };

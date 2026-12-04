@@ -6,11 +6,29 @@
  * words, no competitors).
  */
 import { test } from "node:test";
+import { existsSync, readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { TRIP_IDEAS, tripIdeaBySlug } from "@/lib/trip-ideas";
 import { USE_CASES, findUseCase } from "@/lib/use-cases";
 import * as CUSTOM_TRIPS from "@/lib/custom-trips";
 import { IDEA_SLUG, isGroupType, isVibe, parsePlanPrefill, planHref } from "@/lib/trip-request";
+
+/** A JPEG's [width, height], from its start-of-frame marker. */
+function jpegSize(path: string): [number, number] {
+  const b = readFileSync(path);
+  let i = 2;
+  while (i < b.length) {
+    if (b[i] !== 0xff) { i++; continue; }
+    const marker = b[i + 1];
+    const length = b.readUInt16BE(i + 2);
+    // SOF0 to SOF15, except DHT (C4), JPG (C8) and DAC (CC).
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    }
+    i += 2 + length;
+  }
+  throw new Error(`${path}: no JPEG size found`);
+}
 
 test("idea slugs are unique, valid and resolve", () => {
   const slugs = TRIP_IDEAS.map((idea) => idea.slug);
@@ -30,17 +48,30 @@ test("every idea's vibes and group types are real form answers", () => {
     assert.doesNotMatch(`${idea.place} ${idea.destination}`, /telluride|punta cana|miches/i, idea.slug);
     // Prices only from Carter. None are given yet.
     assert.equal(idea.fromPrice, null, idea.slug);
-    if (idea.image) assert.match(idea.image.src, /^\/images\/people\//, idea.slug);
+    // Built out on 4 December 2026: every idea has its place's photograph, a
+    // gallery and a day-by-day plan, each photo a real file with alt text.
+    assert.ok(idea.image, `${idea.slug}: photograph`);
+    for (const photo of [idea.image, ...idea.gallery]) {
+      assert.match(photo.src, /^\/images\/(ideas|people)\/[a-z0-9-]+\.jpg$/, idea.slug);
+      assert.ok(existsSync(`public${photo.src}`), `${idea.slug}: ${photo.src} is missing`);
+      assert.ok(photo.alt.length > 20, `${idea.slug}: alt for ${photo.src}`);
+      // The gallery draws each photo at its stated shape, so a wrong size
+      // would stretch it. Read the real one from the file.
+      assert.deepEqual(jpegSize(`public${photo.src}`), [photo.width, photo.height], `${idea.slug}: size of ${photo.src}`);
+    }
+    assert.ok(idea.gallery.length >= 2 && idea.gallery.length <= 3, `${idea.slug}: gallery`);
+    assert.ok(idea.itinerary && idea.itinerary.length >= 3, `${idea.slug}: plan`);
+    for (const day of idea.itinerary ?? []) assert.ok(day.title && day.plan.length > 20, `${idea.slug}: ${day.day}`);
   }
 });
 
 test("every idea's Plan this trip link round-trips through the form's prefill", () => {
   for (const idea of TRIP_IDEAS) {
-    const url = new URL(planHref({ idea: idea.slug, vibes: idea.vibes }), "https://www.outrider.travel");
+    const url = new URL(planHref({ idea: idea.slug }), "https://www.outrider.travel");
     assert.equal(url.pathname, "/plan");
     const prefill = parsePlanPrefill(Object.fromEntries(url.searchParams));
     assert.equal(prefill.idea, idea.slug);
-    assert.deepEqual([...(prefill.vibes ?? [])].sort(), [...idea.vibes].sort());
+    for (const vibe of idea.vibes) assert.ok(isVibe(vibe), `${idea.slug}: ${vibe}`);
   }
 });
 
@@ -52,10 +83,10 @@ test("use cases: the six pages, valid prefill, ideas that resolve", () => {
   for (const useCase of USE_CASES) {
     assert.equal(findUseCase(useCase.slug), useCase);
     if (useCase.groupType !== null) assert.ok(isGroupType(useCase.groupType), useCase.slug);
-    const url = new URL(planHref({ groupType: useCase.groupType ?? undefined, vibes: useCase.vibes }), "https://x.test");
+    // The form records which page the visitor clicked through from.
+    const url = new URL(planHref({ from: `/plan/${useCase.slug}` }), "https://x.test");
     const prefill = parsePlanPrefill(Object.fromEntries(url.searchParams));
-    assert.equal(prefill.groupType, useCase.groupType ?? undefined, useCase.slug);
-    assert.deepEqual(prefill.vibes, useCase.vibes, useCase.slug);
+    assert.equal(prefill.from, `/plan/${useCase.slug}`, useCase.slug);
     assert.ok(useCase.ideas.length > 0, useCase.slug);
     for (const slug of useCase.ideas) assert.ok(tripIdeaBySlug(slug), `${useCase.slug} -> ${slug}`);
   }

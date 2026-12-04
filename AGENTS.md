@@ -38,7 +38,7 @@ lib/trip-lines.ts    what differs by kind of trip: page, airport, hotel, rentals
 lib/site-content.ts  marketing copy that is not in the database
 app/(site)/plan/     "Plan your trip": the custom trip request, use cases, how it works
 app/(site)/ideas/    trip ideas (examples of custom trips), not linked from Home
-app/admin/leads/     custom trip requests, worked new → contacted → quoted → booked/lost
+app/admin/leads/     custom trip requests, worked new → contacted → booked/dead
 lib/trip-request.ts  the request form's options and rules, shared by browser and server
 lib/use-cases.ts     /plan/<slug> pages;  lib/trip-ideas.ts  /ideas/<slug> pages
 lib/custom-trips.ts  facts true of every custom trip (steps, FAQ), many still TODO
@@ -71,11 +71,18 @@ layer only.
   exclusive, like Palm Tree Crew's: full-bleed video (`HeroVideo` with a
   `mobileSrc`, `VideoBand` for mid-page loops made from his own photos),
   headlines in Extrabold capitals set straight on the picture, big numbers.
-- **The whole site uses the Ski Club look for now.** Palette is warm gray,
-  espresso, black and Ski Club blue (#89B2C4). Do not use the book's sage
-  green: the team rejected it. Club blue is 2.2:1 on paper, so on light
-  grounds the readable accent is `--accent` (club ink); on espresso, club blue
-  is the accent and the filled button.
+- **Accents are Outrider neutrals; club blue is for the Ski Club** (Carter,
+  4 Dec 2026: not "all in the blue ski colors", "uniform everywhere"). Palette
+  is warm gray, espresso, black and paper. Across the marketing site
+  (`.site-quiet` in `app/globals.css`) `--accent` is black on paper and warm
+  gray on espresso, and the filled button on espresso is paper. Ski Club blue
+  (#89B2C4) stays on Ski Club surfaces: `scheme-club` panels, the club lock-up,
+  and `/telluride` (`.accent-ski`). Do not use the book's sage green: the team
+  rejected it. Club blue is 2.2:1 on paper, so where it is used on light
+  grounds the readable form is club ink.
+- **No "who it's for" blocks** on trip, idea or use-case pages (Carter, 4 Dec
+  2026: they "scream AI"). Let the photographs and the day-by-day plan say who
+  a trip suits.
 - **Spring break has one panel color of its own**, `scheme-spring` (#CB7A3F, from
   Carter's Punta Cana graphic, deep espresso text at 4.7:1). Short copy only, and it
   stays on spring break surfaces. /spring-break opens and closes on it, built like his
@@ -147,7 +154,10 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   spring break discount later is a code change, not just a new row in `discount_codes`.
 - **Custom trip requests** (`trip_requests`, 1 Dec 2026) are written only by
   `app/(site)/plan/actions.ts` and read only by `/admin/leads`, through the service
-  role (RLS on, no API grants). The table's CHECKs repeat the option lists in
+  role (RLS on, no API grants). `/plan` is one short screen for Instagram traffic on
+  a phone (4 Dec 2026): only name, phone and email are required, and Carter is
+  emailed at once with Text and Call buttons. Don't add steps or required fields to
+  it. The table's CHECKs repeat the option lists in
   `lib/trip-request.ts`; `tests/trip-request.test.ts` fails if they drift, so change
   both together. A request takes no discount: `?ref=` on `/plan` and `/ideas` credits
   any live ambassador code (`creditsAnyAmbassadorCode`), recorded on the row. Every

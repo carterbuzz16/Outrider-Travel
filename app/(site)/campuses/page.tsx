@@ -37,7 +37,7 @@ function SchoolList({ names, className }: { names: string[]; className: string }
           {school}
           {i < names.length - 1 && (
             // A non-breaking space, so a slash never starts a line.
-            <span aria-hidden="true" className="font-medium text-[--accent]">
+            <span aria-hidden="true" className="font-medium text-[--text-muted]">
               {" /"}
             </span>
           )}

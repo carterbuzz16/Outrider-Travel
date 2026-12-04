@@ -61,7 +61,7 @@ export default function CampusMarquee({
                 className="flex shrink-0 items-baseline whitespace-nowrap font-display text-[length:clamp(2.75rem,6.4vw,6rem)] font-extrabold uppercase leading-none tracking-display text-[--text]"
               >
                 {school}
-                <span aria-hidden="true" className="px-[0.4em] font-medium text-[--accent]">
+                <span aria-hidden="true" className="px-[0.4em] font-medium text-[--text-muted]">
                   /
                 </span>
               </li>

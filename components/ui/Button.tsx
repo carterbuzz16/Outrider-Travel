@@ -124,7 +124,7 @@ export default function Button(props: ButtonProps) {
 
   if ("href" in rest && rest.href) {
     const { href, ...anchorRest } = rest as ButtonAsLink;
-    const external = /^(https?:|mailto:|tel:)/.test(href);
+    const external = /^(https?:|mailto:|tel:|sms:)/.test(href);
 
     if (external) {
       return (
