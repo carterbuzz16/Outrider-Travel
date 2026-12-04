@@ -377,7 +377,7 @@ export default async function AmbassadorsPage(props: {
   );
 }
 
-/** "November 14 (December), December 4 (January)", from the program config. */
+/** "November 14 (December), December 11 (January)", from the program config. */
 function countByWords(program: AmbassadorProgram): string {
   return Object.values(program.departures)
     .map((d) => `${d.countByLabel} (${d.closingName ?? d.label})`)

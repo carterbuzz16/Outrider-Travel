@@ -92,7 +92,7 @@ export const HOME = {
       stay: "Ski-in, ski-out at The Peaks",
       // Each restates a line of TRIP_WHAT_YOU_GET; change them together.
       lines: ["Lift tickets and rentals", "Private rides from Montrose"],
-      // Where the dates sit once both weeks have stopped selling (December 4).
+      // Where the dates sit once both weeks have stopped selling (December 11).
       closed: "Booking closed",
     },
     springBreak: {
@@ -647,11 +647,11 @@ export const AMBASSADOR_PORTAL = {
     "telluride-2026": [
       {
         title: "Text a friend",
-        body: "Come to Telluride with me. Outrider has us ski-in, ski-out at The Peaks, December 14 to 18 or January 4 to 8. They book the hotel, the lifts, the rides and the nights out. $100 holds your spot: {link}",
+        body: "Come to Telluride with me. Outrider has us ski-in, ski-out at The Peaks, January 4 to 8. They book the hotel, the lifts, the rides and the nights out. Signups close December 11: {link}",
       },
       {
         title: "Group chat",
-        body: "Telluride this winter, four nights at The Peaks, ski-in, ski-out. December 14 to 18 or January 4 to 8. December books until November 14, January until December 4. Book through my link so we’re on the same trip: {link}",
+        body: "Telluride this winter, four nights at The Peaks, ski-in, ski-out. January 4 to 8, and signups close December 11. Book through my link so we’re on the same trip: {link}",
       },
       {
         title: "Story caption",
@@ -674,7 +674,7 @@ export const AMBASSADOR_PORTAL = {
     ],
   } as Readonly<Record<string, readonly { title: string; body: string }[]>>,
   /**
-   * `countBy` reads like "the end of November 14 for December, December 4 for
+   * `countBy` reads like "the end of November 14 for December, December 11 for
    * January". `heldSpots` says the program has the Telluride deal for falling
    * short: a held spot and a credit per friend. Without it the question isn't
    * asked, since nothing has been decided that could answer it.

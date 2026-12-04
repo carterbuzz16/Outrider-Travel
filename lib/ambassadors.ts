@@ -30,7 +30,7 @@ type BookingStatus = Database["public"]["Enums"]["booking_status"];
  * toward their goal is classifyFriend in lib/ambassador-rules.ts, the one rule
  * the admin page and the ambassador portal both use: paid in full by its
  * departure's deadline (lib/ambassador-program.ts: the end of November 14 for
- * December, December 4 for January), not cancelled or refunded, not a held
+ * December, December 11 for January), not cancelled or refunded, not a held
  * spot, not test data. A discount code on the booking (CHPTR) does not stop
  * it counting.
  *

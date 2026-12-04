@@ -46,8 +46,9 @@ export const INSTALLMENT_DATES_BY_START: Readonly<Record<string, readonly string
   // December 1, which had both passed: a booking made after them owed
   // everything the next morning. Only new bookings: a booking's installments
   // are written once, when its deposit clears, so those made earlier keep the
-  // two dates they agreed to. A booking made after December 10 gets tomorrow
-  // (installmentDates), though January closes on December 4.
+  // two dates they agreed to. From December 4 January is paid in full at
+  // booking (PAY_IN_FULL_FROM_BY_START), so this date is for any deposit
+  // booking made before then; none existed on December 4.
   "2027-01-04": ["2026-12-11"],
   // Spring break, March 8 to 12 and March 15 to 19, 2027. One payment of the
   // whole balance on January 8, 2027, for both weeks: Carter's date (10 November
@@ -66,6 +67,10 @@ export const INSTALLMENT_DATES_BY_START: Readonly<Record<string, readonly string
  */
 export const PAY_IN_FULL_FROM_BY_START: Readonly<Record<string, string>> = {
   "2026-12-14": "2026-11-11",
+  // January from December 4, 2026 (Carter, that day: "the full payment will be
+  // due now and not a deposit anymore"), a week before its December 11 balance
+  // date, which is also when its bookings now close (lib/signup-deadline.ts).
+  "2027-01-04": "2026-12-04",
   // Three days before spring break's January 8 balance, as December.
   "2027-03-08": "2027-01-05",
   "2027-03-15": "2027-01-05",
@@ -127,6 +132,10 @@ export function howTheRestIsPaid(startDates: readonly string[] = ["2027-01-04"])
   const monthsRepeat = new Set(startDates.map(month)).size < startDates.length;
   const name = (iso: string) => (monthsRepeat ? day(iso) : month(iso));
   const lines = [...startDates].sort().map((start) => {
+    // Past its pay-in-full day a new booking has no rest to pay (January from 4
+    // December 2026): the sentence says so rather than naming a balance date
+    // nobody booking now will see.
+    if (mustPayInFull(start)) return `For ${name(start)}, it’s paid in full when you book.`;
     const dates = balanceDueDates(start);
     return dates.length === 1
       ? `For ${name(start)}, the rest comes off in one payment on ${day(dates[0])}.`

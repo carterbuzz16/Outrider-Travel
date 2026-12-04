@@ -558,9 +558,12 @@ function Packages({
       balanceLabel: formatAmount(Math.round((price - deposit) * 100) / 100),
       scheduleLabel: schedule.map((row) => `${formatAmount(row.amount)} on ${formatDay(row.date)}`).join(" and "),
       // Nothing to split when a code leaves no more than the deposit, and
-      // createBooking takes that checkout as a payment in full.
+      // createBooking takes that checkout as a payment in full. Nor once the
+      // departure is paid in full at booking (mustPayInFull: January from 4
+      // December 2026), where "$100 holds your spot" would contradict the one
+      // plan on offer; fullOnlyNote says how it is paid instead.
       holdLine:
-        schedule.length === 0
+        schedule.length === 0 || mustPayInFull(trip.startDate)
           ? null
           : waiver && deposit === 0
             ? noDepositLine(waiver.code, schedule.length, full)

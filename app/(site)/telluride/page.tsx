@@ -50,8 +50,8 @@ import {
   type PublicTrip,
 } from "@/lib/trips";
 import { getRoomMedia, isTaken, tierDisplayName, type RoomMedia } from "@/lib/room-media";
-import { DEPOSIT_AMOUNT, KLARNA_PAY_IN_4_MAX, PAY_IN_FULL_DISCOUNT, holdSpotLine } from "@/lib/deposit";
-import { balanceDueDates, howTheRestIsPaid, latePaymentNote } from "@/lib/installments";
+import { DEPOSIT_AMOUNT, KLARNA_PAY_IN_4_MAX, PAY_IN_FULL_DISCOUNT, holdSpotLine, klarnaPhrase } from "@/lib/deposit";
+import { balanceDueDates, howTheRestIsPaid, latePaymentNote, mustPayInFull } from "@/lib/installments";
 import {
   LAST_SIGNUP_DEADLINE_LABEL,
   bookingsCloseAt,
@@ -160,8 +160,31 @@ const TOWN_IMAGE = {
  */
 function holdLineFor(trips: PublicTrip[]): string {
   const cheapest = Math.min(...trips.map((trip) => trip.priceFrom).filter((p) => p > 0));
+  if (!takesDeposit(trips)) return payInFullLine(cheapest);
   const payments = Math.min(...trips.map((trip) => balanceDueDates(trip.startDate).length));
   return holdSpotLine(payments, cheapest);
+}
+
+/**
+ * Whether any of these departures still takes the $100 deposit. From a
+ * departure's pay-in-full day (mustPayInFull, lib/installments.ts: January
+ * from 4 December 2026, Carter) checkout asks for the whole price, so nothing
+ * here may say "$100" about it: the masthead leads with the price, Reserve
+ * loses its amount, and the paying answer drops the installments. The same
+ * rule as takesDeposit on /spring-break.
+ */
+function takesDeposit(trips: PublicTrip[]): boolean {
+  return trips.some((trip) => !mustPayInFull(trip.startDate));
+}
+
+/** "Reserve for $100" while the deposit is offered, "Reserve" once it is not. */
+function reserveWords(trips: PublicTrip[]): string {
+  return takesDeposit(trips) ? `Reserve for ${formatAmount(DEPOSIT_AMOUNT)}` : "Reserve";
+}
+
+/** holdSpotLine's place once the trip is paid in full at booking, with the Klarna words for `price`. */
+function payInFullLine(price: number): string {
+  return `Pay in full when you book, or ${klarnaPhrase(price)}.`;
 }
 
 /**
@@ -184,6 +207,10 @@ function restAndDeadline(trips: PublicTrip[], now = new Date()): string | null {
     return `${byStart.map((trip) => `${monthOf(trip.startDate)} closes ${closeLabel(trip.startDate)}`).join(", ")}.`;
   }
   const closes = `Signups close ${labels[0]}`;
+  // Paid in full at booking: there is no rest, so say how it is paid instead.
+  if (!takesDeposit(trips)) {
+    return `${closes}. ${payInFullLine(Math.min(...trips.map((trip) => trip.priceFrom).filter((p) => p > 0)))}`;
+  }
   if (trips.some((trip) => latePaymentNote(trip.startDate, now))) return `${closes}.`;
   const closeDay = dayInCentral(bookingsCloseAt(trips[0].startDate));
   const earliest = trips.map((trip) => balanceDueDates(trip.startDate)[0]).sort()[0];
@@ -311,6 +338,8 @@ export default async function TelluridePage() {
   const priceFrom = Math.min(...openTrips.map((trip) => trip.priceFrom).filter((p) => p > 0));
   const datesLine = orList((openTrips.length > 0 ? openTrips : trips).map(shortRange));
   const restLine = bookable ? restAndDeadline(openTrips) : null;
+  // $100 down leads the masthead only while the deposit is offered.
+  const depositOpen = takesDeposit(openTrips);
   const nightsLabel = nights !== null ? `${spelled(nights)} nights` : "Every night";
 
   // In page order: the trip first, then the week, then the place.
@@ -400,7 +429,7 @@ export default async function TelluridePage() {
                 behind a click: a deposit shown without the total is what the
                 FTC's fee rule for lodging targets, and checkout shows the total
                 on its first screen anyway. */}
-            {TRIP_DETAILS_OPEN && Number.isFinite(priceFrom) && bookable && (
+            {TRIP_DETAILS_OPEN && Number.isFinite(priceFrom) && bookable && depositOpen && (
               <div className="flex flex-col">
                 <div className="flex items-end justify-between gap-6">
                   <p className="m-0 flex flex-col">
@@ -423,17 +452,24 @@ export default async function TelluridePage() {
                 )}
               </div>
             )}
-            {TRIP_DETAILS_OPEN && Number.isFinite(priceFrom) && !bookable && (
-              <div className="flex items-end justify-between gap-6">
-                <p className="m-0 flex flex-col">
-                  <span className="t-micro text-[--text-secondary]">From</span>
-                  <span className="mt-1 flex items-baseline gap-2">
-                    <span className="font-display text-display-m font-extrabold leading-none tracking-title text-[--text]">
-                      {formatPrice(priceFrom)}
+            {/* Paid in full at booking (January from 4 December 2026), or not
+                bookable: the price is the big number. */}
+            {TRIP_DETAILS_OPEN && Number.isFinite(priceFrom) && (!bookable || !depositOpen) && (
+              <div className="flex flex-col">
+                <div className="flex items-end justify-between gap-6">
+                  <p className="m-0 flex flex-col">
+                    <span className="t-micro text-[--text-secondary]">From</span>
+                    <span className="mt-1 flex items-baseline gap-2">
+                      <span className="font-display text-display-m font-extrabold leading-none tracking-title text-[--text]">
+                        {formatPrice(priceFrom)}
+                      </span>
+                      <span className="font-body text-body-s text-[--text-secondary]">per person</span>
                     </span>
-                    <span className="font-body text-body-s text-[--text-secondary]">per person</span>
-                  </span>
-                </p>
+                  </p>
+                </div>
+                {bookable && restLine && (
+                  <p className="m-0 mt-3 font-body text-body-s leading-[1.5] text-[--text-secondary]">{restLine}</p>
+                )}
               </div>
             )}
 
@@ -444,7 +480,7 @@ export default async function TelluridePage() {
             <div data-reserve-bar-hide className="mt-5 flex flex-col gap-4">
               {bookable ? (
                 <Button href={TELLURIDE_BOOKING} variant="primary" size="lg" block>
-                  Reserve for {formatAmount(DEPOSIT_AMOUNT)}
+                  {reserveWords(openTrips)}
                 </Button>
               ) : closed ? (
                 <>
@@ -950,7 +986,7 @@ export default async function TelluridePage() {
         href={TELLURIDE_BOOKING}
         place="Telluride"
         dates={datesLine}
-        label={`Reserve for ${formatAmount(DEPOSIT_AMOUNT)}`}
+        label={reserveWords(openTrips)}
         fromStart
       />
     </WelcomeCreditProvider>
@@ -1076,7 +1112,7 @@ function RoomCard({ option, tripCount }: { option: PackageOption; tripCount: num
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             {reservable() && open.length > 0 ? (
               <Button href={href} variant="primary" size="md">
-                Reserve for {formatAmount(DEPOSIT_AMOUNT)}
+                {reserveWords(open.map(({ trip }) => trip))}
               </Button>
             ) : !BOOKINGS_OPEN ? (
               // No Reserve while paying is list-only; this is the way in.
@@ -1205,7 +1241,18 @@ const answers = (trips: PublicTrip[]): { q: string; a: React.ReactNode }[] => [
   },
   {
     q: "How does paying work?",
-    a: (
+    // Paid in full at booking (takesDeposit): no deposit, no installments.
+    a: !takesDeposit(trips) ? (
+      <>
+        You pay for your spot in full when you book, by card or with Klarna. Klarna splits it
+        into 4 on packages up to {formatAmount(KLARNA_PAY_IN_4_MAX)} and over time above that. Each
+        of you books your own, so nobody fronts money for friends. The detail is in{" "}
+        <Link href="/terms#booking-and-deposit" className={LINK}>
+          the Terms
+        </Link>
+        .
+      </>
+    ) : (
       <>
         {formatAmount(DEPOSIT_AMOUNT)} holds your spot. {howTheRestIsPaid(trips.map((trip) => trip.startDate))} It comes off
         the same card, or pay it off with Klarna from your bookings page. Or pay it all now

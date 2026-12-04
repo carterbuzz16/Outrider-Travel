@@ -73,7 +73,7 @@ export type FriendVerdict = {
  *     money (3 November 2026);
  *   - it is paid in full (status paid_in_full), and the payment that cleared it
  *     landed by its departure's count deadline (countByFor: the end of
- *     November 14 for December, December 4 for January);
+ *     November 14 for December, December 11 for January);
  *   - it is not cancelled, and its money has not all gone back;
  *   - it is not a held spot, the ambassador's own or anyone's;
  *   - it is not test data, except on a checkout sandbox build, so the rule can

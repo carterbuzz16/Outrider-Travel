@@ -97,18 +97,18 @@ test("departures group by line in the site's order, without empty lines", () => 
 test("the empty account says what is open, trip by trip", () => {
   assert.equal(
     openUntilLine(ALL),
-    "Telluride is open: December until November 14, January until December 4. Punta Cana is open: March 8 until January 15, March 15 until January 22.",
+    "Telluride is open: December until November 14, January until December 11. Punta Cana is open: March 8 until January 15, March 15 until January 22.",
   );
 });
 
 test("Telluride's line is the words it always was, and closed weeks drop out", () => {
   assert.equal(
     openUntilLine([DEC, JAN]),
-    "Telluride is open: December until November 14, January until December 4.",
+    "Telluride is open: December until November 14, January until December 11.",
   );
   assert.equal(
     openUntilLine([{ ...DEC, bookingClosed: true }, JAN]),
-    "Telluride is open: January until December 4.",
+    "Telluride is open: January until December 11.",
   );
   assert.equal(openUntilLine([]), "");
 });
