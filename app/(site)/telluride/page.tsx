@@ -294,7 +294,7 @@ function packagePrice(option: PackageOption): { price: string; from: boolean } {
 
 /** Whether this offer can be booked right now. */
 function offerOpen({ trip, tier }: { trip: PublicTrip; tier: PublicTier }): boolean {
-  const taken = tier.claimed || isTaken(tier.name, tier.spotsLeft);
+  const taken = tier.claimed || isTaken(tier);
   return !taken && !(tier.spotsLeft !== null && tier.spotsLeft <= 0) && trip.status !== "soldOut";
 }
 
@@ -972,7 +972,7 @@ function RoomCard({ option, tripCount }: { option: PackageOption; tripCount: num
   // with the room's second photograph, so the row is not one picture twice.
   const photo = (room?.key === "MID" ? room.photos[1] : null) ?? room?.photos[0] ?? null;
   const open = option.offers.filter(offerOpen);
-  const anyTaken = option.offers.some(({ tier }) => tier.claimed || isTaken(tier.name, tier.spotsLeft));
+  const anyTaken = option.offers.some(({ tier }) => tier.claimed || isTaken(tier));
   const price = packagePrice(option);
   const lead = option.inclusions.slice(0, 3);
   const more = option.inclusions.slice(3);
@@ -1047,7 +1047,7 @@ function RoomCard({ option, tripCount }: { option: PackageOption; tripCount: num
         <div className="mt-auto pt-5">
           <dl className="m-0 flex flex-col border-t border-[--rule] font-body text-body-s">
             {option.offers.map(({ trip, tier }) => {
-              const taken = tier.claimed || isTaken(tier.name, tier.spotsLeft);
+              const taken = tier.claimed || isTaken(tier);
               const status = offerOpen({ trip, tier })
                 ? tierAvailabilityLabel(tier.spotsLeft)
                 : (tierAvailabilityLabel(tier.spotsLeft, taken) ?? "Sold out");
