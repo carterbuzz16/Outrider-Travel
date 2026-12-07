@@ -187,7 +187,7 @@ export const PRIVACY: LegalDocumentMeta = {
   title: "Privacy Policy",
   shortTitle: "Privacy Policy",
   description:
-    "What Outrider collects when you join the waitlist, ask for a $100 code or book a trip, where card details actually go, what Klarna receives if you pay with it, who your information is shared with, the Meta Pixel and how to opt out of it, how trip texts work, and how to have it deleted.",
+    "What Outrider collects when you join the waitlist, ask for a $100 code, ask us to plan a trip or book one, where card details actually go, what Klarna receives if you pay with it, who your information is shared with, the Meta Pixel and how to opt out of it, how trip texts work, and how to have it deleted.",
   // 1.1.0: MINOR. New: the trip page and the traveler details it collects
   // (and the insurer and rental shop they go to), and a text-message section
   // stating that mobile numbers and SMS consent are not shared for marketing,
@@ -218,10 +218,20 @@ export const PRIVACY: LegalDocumentMeta = {
   // named in the payment and sharing sections with what it receives (the
   // amount and the checkout details Stripe passes to set up the payment). New collection
   // from new payments only, so the notice-by-email promise is not triggered.
-  version: "1.5.0",
+  // 1.6.0: MINOR. The trip request on /plan (custom trips, 1 December 2026):
+  // what it stores (contact details, the trip, the link and site that brought
+  // you, fbclid, an ambassador's code; no IP address), the email to the team,
+  // a Lead event to Meta with nothing from the form, person-to-person texts
+  // and calls in reply (not automated, no marketing), rate limiting, and how
+  // long a request is kept. The cookies section now also names outrider_ref
+  // and outrider_ref_by, the ambassador cookies (27 October and 2 December
+  // 2026), which it had left out. New collection from new requests only, so
+  // the notice-by-email promise is not triggered. Drafted 7 December 2026 for
+  // Carter (and counsel) to approve before it goes live.
+  version: "1.6.0",
   status: "in-force",
-  effectiveDate: "2026-10-13",
-  lastUpdated: "2026-10-13",
+  effectiveDate: "2026-12-07",
+  lastUpdated: "2026-12-07",
   sections: [
     { id: "scope", title: "Scope and who is responsible" },
     { id: "what-we-collect", title: "What we collect" },

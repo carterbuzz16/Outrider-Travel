@@ -21,7 +21,9 @@ import AdChoices from "@/components/AdChoices";
  * of those is enforced in lib/meta-pixel.ts. Change one, change the other.
  * Since 1.4.0 there is also the $100 code by email (app/code-offer-actions.ts,
  * lib/code-offer-server.ts for its cookie, app/api/cron/code-offer-reminders
- * for the reminders).
+ * for the reminders). Since 1.6.0 there is also the trip request on /plan
+ * (app/(site)/plan/actions.ts, its form app/(site)/plan/PlanForm.tsx), and
+ * the ambassador cookies set in middleware.ts (lib/referral-cookie.ts).
  *
  * Where the code has no answer, a retention schedule, for instance, which
  * simply does not exist yet, the page says so in a flag instead of inventing
@@ -129,6 +131,28 @@ export default function PrivacyPage() {
           in our inbox, and the reply thread that follows.
         </p>
 
+        <h3>A trip request</h3>
+        <p>
+          Asking us to plan a trip, on our Plan your trip page, stores your
+          name, mobile number and email address, and anything else you choose
+          to tell us: where and when you want to go, how many of you there
+          are, your group, and anything you write in the last box. With it we
+          store when you sent it, the page you sent it from, and the trip idea
+          you started from, if any. If a link brought you, we also store its
+          short tag, its campaign tags, the identifier Meta adds to a link when
+          you click one of our ads (fbclid), and the name of the site you came
+          from (for example, instagram.com), but not the page you were on
+          there. If an ambassador&rsquo;s link brought you, we record their
+          code so that they are credited (see section{" "}
+          {sectionIndex("cookies")}). We do not store your IP address with the
+          request.
+        </p>
+        <p>
+          The request is emailed to our team as soon as you send it, so that
+          someone can text you back. It is not added to our mailing list, and
+          sending one does not sign you up for anything.
+        </p>
+
         <h3>Waitlist</h3>
         <p>
           Joining the waitlist stores your name, email address, mobile number
@@ -168,7 +192,8 @@ export default function PrivacyPage() {
           sends Meta the address of the page you are viewing and of the page
           you came from, your IP address, your browser and device type, and the
           identifiers in its cookies. It also tells Meta when you join the
-          waitlist or ask for a $100 code, when you reach the card form for a
+          waitlist, ask for a $100 code or send us a trip request, when you
+          reach the card form for a
           new booking, and when you make a booking&rsquo;s first payment, with
           the amount. It does not send
           your name, email address, phone number, card details or anything you
@@ -276,6 +301,15 @@ export default function PrivacyPage() {
               answer messages you send us, and keep a record of what was agreed;
             </>,
             <>
+              reply to a trip request: text you, call you or email you about the
+              trip you asked about, and plan it with you (see section{" "}
+              {sectionIndex("sms")});
+            </>,
+            <>
+              learn which of our links, ads and ambassadors bring trip requests
+              and bookings;
+            </>,
+            <>
               send trip announcements to people who joined the waitlist or
               otherwise asked for them;
             </>,
@@ -307,7 +341,7 @@ export default function PrivacyPage() {
 
       <LegalSection doc={PRIVACY} id="cookies">
         <p>
-          Our own cookies do three things. The first is keeping you signed in.
+          Our own cookies do four things. The first is keeping you signed in.
           When you log in, Supabase sets session cookies through our server, and
           our middleware refreshes them as you move around the site so your
           session stays valid. Without them the booking area cannot know who you
@@ -324,6 +358,16 @@ export default function PrivacyPage() {
           outrider_offer, which the page&rsquo;s own scripts cannot read and
           which expires when the code does, so that the code comes off at
           checkout whichever Reserve button you use. It holds only the code.
+        </p>
+        <p>
+          The fourth is an ambassador&rsquo;s link. Opening a page from one
+          stores the ambassador&rsquo;s code in a cookie named outrider_ref,
+          which the page&rsquo;s own scripts cannot read, for 30 days, so that a
+          booking or a trip request made from this browser is credited to them.
+          Their spring break link also stores the ambassador&rsquo;s first name,
+          and nothing else of theirs, in a cookie named outrider_ref_by, so that
+          the page can say who invited you. It lasts five minutes, and the page
+          deletes it as soon as it has shown the name.
         </p>
         <p>
           We also use the Meta Pixel, a piece of code from Meta Platforms that
@@ -432,6 +476,14 @@ export default function PrivacyPage() {
           STOP at any time to stop them.
         </p>
         <p>
+          When you send us a trip request, the form tells you we will text you,
+          and we do: a person on our team texts or calls the mobile number you
+          gave, about the trip you asked about. These are not automated
+          messages, and we do not use that number for marketing texts unless
+          you also tick the text box on the waitlist. Reply STOP, or tell us in
+          any other way, and we will stop.
+        </p>
+        <p>
           <strong>
             No mobile information will be shared with third parties or
             affiliates for marketing or promotional purposes.
@@ -455,8 +507,8 @@ export default function PrivacyPage() {
           providers retain them.
         </p>
         <p>
-          The waitlist, the $100 code and the contact forms are open to anyone,
-          so they are rate limited. To do that we store a short-lived record
+          The waitlist, the $100 code, the trip request and the contact forms
+          are open to anyone, so they are rate limited. To do that we store a short-lived record
           keyed to the IP address the request came from (and, for the $100
           code, to the email address typed), counting how many submissions it
           has made recently (within the past day at most). It is used for
@@ -473,7 +525,7 @@ export default function PrivacyPage() {
           items={[
             <>
               <strong>Supabase</strong>, database and authentication. Holds your
-              account, bookings and payment records.
+              account, bookings and payment records, and trip requests.
             </>,
             <>
               <strong>Stripe</strong>, payments. Holds your card details and
@@ -486,7 +538,8 @@ export default function PrivacyPage() {
               {sectionIndex("payment-data")}.
             </>,
             <>
-              <strong>Resend</strong>, email delivery and the waitlist mailing
+              <strong>Resend</strong>, email delivery, including the email that
+              brings a trip request to our team, and the waitlist mailing
               audience.
             </>,
             <>
@@ -507,7 +560,8 @@ export default function PrivacyPage() {
           can show our ads to people who have visited this site and measure
           them. It receives no traveler details, no mobile number and no
           text-message consent. Of a booking, it learns only that a first payment
-          was made, and the amount. You can opt out; see section{" "}
+          was made, and the amount. Of a trip request, it learns only that one
+          was sent, and nothing you wrote in it. You can opt out; see section{" "}
           {sectionIndex("cookies")}.
         </p>
 
@@ -555,7 +609,8 @@ export default function PrivacyPage() {
           obligations, and to defend a legal claim. Account information is kept
           while your account exists. Waitlist addresses, and addresses that
           asked for a $100 code, are kept until you unsubscribe or ask us to
-          remove you.
+          remove you. A trip request is kept until you ask us to remove it,
+          unless it becomes a booking, when it is kept with the booking records.
         </p>
       </LegalSection>
 
@@ -606,7 +661,8 @@ export default function PrivacyPage() {
         <p>
           The categories we collect, why, and who receives them are described
           throughout this policy, identifiers and contact details, commercial
-          information about your bookings and payments, internet activity in the
+          information about your bookings, payments and trip requests, internet
+          activity in the
           form of server logs and, through the Meta Pixel, the pages you visit
           here, and, where you give it to us for a trip, health information.{" "}
           <strong>
@@ -628,7 +684,8 @@ export default function PrivacyPage() {
           information is stored and processed there. If you are in the European
           Economic Area or the United Kingdom and the GDPR applies to our
           handling of your information, we rely on these legal bases: performance
-          of a contract for booking and running your trip; legitimate interests
+          of a contract for booking and running your trip, and taking the steps
+          you ask for before one, for a trip request; legitimate interests
           for keeping the site secure and defending claims; consent for marketing
           email; and legal obligation for tax and accounting records. We do not
           run the Meta Pixel for visitors whose device is set to a European time
