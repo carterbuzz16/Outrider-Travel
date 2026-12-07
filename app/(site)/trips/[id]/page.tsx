@@ -132,7 +132,7 @@ export default async function TripDetailPage(props: {
     inclusions: tier.inclusions,
     spotsLeft: tier.spotsLeft,
     ...tierGrouping(tier.name, countPenthouses(trip.tiers)),
-    taken: tier.claimed || isTaken(tier.name, tier.spotsLeft),
+    taken: tier.claimed || isTaken(tier),
   }));
 
   // The rooms at The Peaks behind each package, and what every package there
@@ -150,7 +150,7 @@ export default async function TripDetailPage(props: {
                 // No price on the room cards: the rooms come before the
                 // packages so people see what they get first, and the price
                 // is the packages' to show (the owner's call, September 2026).
-                taken: tier.claimed || isTaken(tier.name, tier.spotsLeft),
+                taken: tier.claimed || isTaken(tier),
                 room,
               },
             ]

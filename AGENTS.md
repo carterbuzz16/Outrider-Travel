@@ -152,6 +152,29 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   ones included, only credits the ambassador there (`lookupReferralFor` in
   `lib/referral.ts`; `/spring-break?ref=` links via `isSpringBreakPath`). Offering a
   spring break discount later is a code change, not just a new row in `discount_codes`.
+- **Ambassadors on spring break** (Carter, 2 Dec 2026): no agreement, nothing to join.
+  Each ambassador's share link is `/sb/CODE` (`app/sb/[code]/route.ts`): it sets the
+  same 30-day `outrider_ref` cookie as `?ref=`, plus `outrider_ref_by` (first name only,
+  readable by the page, 5 minutes) for "Invited by Olivia." on /spring-break, then redirects
+  there. The line shows once, on arrival, and the page clears that cookie (Carter: not
+  "every time you go back to the page"); the 30-day credit is untouched.
+  The dashboard opens on a Spring break tab for everyone with the portal; Ski (Telluride's
+  dashboard, unchanged) is the other tab. **Beach Club surfaces for ambassadors have no
+  club blue and no espresso blocks** (Carter: "That's all ski."), **and orange is only an
+  accent, never a full background** ("The full background of orange is really bad. Don't do
+  that."). `.scheme-beach-club` in `app/globals.css`: paper page, espresso ink, spring orange
+  on fills (main button, progress bar, paid chip, open tab), #9e5520 for orange text. $100 off the ambassador's own trip per friend paid in full,
+  free at 10 (`SPRING_BREAK_2027`). A friend is booked once deposit_paid, paid once
+  paid_in_full; the ambassador's own booking is never a friend (`buildSpringBreakView`).
+  Carter's list is /admin/ambassadors/spring-break.
+- **No-deposit codes** (NODEPOSIT, 1 Dec 2026, `lib/deposit-waiver.ts`): a `discount_codes`
+  row with `waives_deposit` and `trip_ids` (the two spring break weeks), never a discount
+  and never an ambassador's credit. On the deposit plan the booking writes `deposit_amount`
+  0, saves the card with a Stripe SetupIntent (`bookings.stripe_setup_intent_id`) and
+  schedules the whole price as the balance; uses are `discount_redemptions` of kind
+  `deposit_waiver`. Its link is `/bookings/new?line=spring-break&code=NODEPOSIT`.
+- **January Telluride's balance is one payment on December 11** (Carter, 1 Dec 2026), for
+  bookings made from then on; earlier January bookings keep November 20 and December 1.
 - **Custom trip requests** (`trip_requests`, 1 Dec 2026) are written only by
   `app/(site)/plan/actions.ts` and read only by `/admin/leads`, through the service
   role (RLS on, no API grants). `/plan` is one short screen for Instagram traffic on

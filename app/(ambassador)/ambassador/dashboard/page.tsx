@@ -2,22 +2,31 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getPortalAccess, listToolkit, loadAnnouncement, loadPortalSnapshot } from "@/lib/ambassador-portal";
 import {
-  PROGRAMS,
+  getPortalAccess,
+  listToolkit,
+  loadAnnouncement,
+  loadPortalSnapshot,
+  loadSpringBreakView,
+} from "@/lib/ambassador-portal";
+import {
   SPRING_BREAK_2027,
   TELLURIDE_2026,
-  defaultPortalProgram,
   programClosed,
   referralPath,
   type AmbassadorProgram,
 } from "@/lib/ambassador-program";
+import { shareLinkPath } from "@/lib/referral-cookie";
+import { AMBASSADOR_PORTAL } from "@/lib/site-content";
 import { SPRING_BREAK_DATES_CONFIRMED } from "@/lib/signup-deadline";
 import { agreedAtFor, type PortalAmbassador } from "@/lib/ambassador-rules";
 import { isTestTrip } from "@/lib/booking-window";
 import { getAppUrl } from "@/lib/site-url";
+import AnnouncementBar from "./AnnouncementBar";
 import type { ProgramFacts } from "./LiveDashboard";
 import { Agreement, DashboardBody, NotAmbassador, programFacts, type ProgramScreen } from "./parts";
+import SpringBreak from "./SpringBreak";
+import TripTabs from "./TripTabs";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -38,11 +47,18 @@ export const dynamic = "force-dynamic";
  * the link to share, then friends, rewards, the leaderboard and the toolkit.
  *
  * Two programs at once (3 November 2026). One code sells both Telluride and
- * spring break, and a small switch at the top moves between them, each with its
- * own count, goal, countdown, link, scripts and rankings. Both are rendered here,
- * so the switch is instant on a phone and the page polls for both
- * (lib/ambassador-rules.ts, PortalSnapshot). ?program= says only which of their
- * own programs is open; it can never reach anything else.
+ * spring break. Until 2 December 2026 a switch at the top moved between them,
+ * and spring break sat behind an agreement of its own.
+ *
+ * Spring break first, for everyone (Carter, 2 December 2026: "no terms to
+ * accept, no sign-up step"; "Spring Break is the thing that people need to see
+ * now. Ski is kind of already done"). Two tabs, Spring break and Ski (TripTabs).
+ * Spring break (SpringBreak.tsx) is the share link, a text to send, the count,
+ * friends and their own trip, loaded for every ambassador with the portal whether
+ * or not they ever agreed to anything, all in the Beach Club's orange. Ski is
+ * Telluride's dashboard exactly as it was, its agreement included, until it has
+ * closed and they never agreed to it, when the page is spring break alone.
+ * ?program= still names Telluride's panel and nothing else.
  */
 
 const ERRORS: Readonly<Record<string, string>> = {
@@ -67,30 +83,59 @@ export default async function AmbassadorDashboard(props: { searchParams: Promise
   const done = (params.done && DONE[params.done]) || null;
 
   const programs = programsOnPortal(ambassador);
-  const selected =
-    programs.find((p) => p.id === params.program) ??
-    programs.find((p) => p.id === defaultPortalProgram().id) ??
-    programs[0];
+  const selected = programs.find((p) => p.id === params.program) ?? programs[0];
   const agreed = programs.filter((p) => agreedAtFor(ambassador, p));
+  const springBreakOpen = SPRING_BREAK_DATES_CONFIRMED;
 
-  // Nothing of a program is loaded until it is agreed to, and with nothing
-  // agreed the page is only agreements, so it asks the database for nothing.
-  const [snapshot, announcement, toolkit, departures] = await Promise.all([
+  // Nothing of Telluride is loaded until it is agreed to. Spring break needs no
+  // agreement, so its own numbers always are, once it is on sale.
+  const [snapshot, announcement, toolkit, departures, springBreak] = await Promise.all([
     agreed.length > 0 ? loadPortalSnapshot(ambassador) : null,
-    agreed.length > 0 ? loadAnnouncement() : null,
+    agreed.length > 0 || springBreakOpen ? loadAnnouncement() : null,
     agreed.some((p) => p.graphics) ? listToolkit(ambassador.school) : [],
     Promise.all(agreed.map(loadDepartures)),
+    springBreakOpen ? loadSpringBreakView(ambassador.code) : null,
   ]);
 
-  if (agreed.length > 0 && !snapshot) {
-    return (
-      <main className="shell-narrow py-16">
-        <Alert tone="warning" title="Your numbers didn't load">
-          Reload in a minute. If it keeps happening, message us in the GroupMe.
-        </Alert>
-      </main>
-    );
-  }
+  const telluridePending = agreed.length > 0 && !snapshot;
+  const tellurideFailed = (
+    <main className="shell-narrow py-16">
+      <Alert tone="warning" title="Your numbers didn't load">
+        Reload in a minute. If it keeps happening, message us in the GroupMe.
+      </Alert>
+    </main>
+  );
+
+  const link = `${getAppUrl()}${shareLinkPath(ambassador.code)}`;
+  const script = AMBASSADOR_PORTAL.scripts[SPRING_BREAK_2027.id]?.[0]?.body ?? "{link}";
+  const spring = !springBreakOpen ? null : springBreak ? (
+    <SpringBreak
+      initial={springBreak}
+      link={link}
+      message={script.replaceAll("{link}", link).replaceAll("{code}", ambassador.code)}
+      perFriend={SPRING_BREAK_2027.perFriendCredit}
+      closed={programClosed(SPRING_BREAK_2027)}
+      bookHref="/bookings/new?line=spring-break"
+    />
+  ) : (
+    <div className="shell-narrow pt-8">
+      <Alert tone="warning" title="Your spring break numbers didn't load">
+        Reload in a minute. If it keeps happening, message us in the GroupMe.
+      </Alert>
+    </div>
+  );
+
+  const springPage = spring && (
+    <main className="pb-12">
+      {announcement && <AnnouncementBar id={announcement.createdAt} body={announcement.body} tone="beach-club" />}
+      {spring}
+    </main>
+  );
+
+  // Telluride has closed and they never agreed to it: spring break is the page,
+  // with nothing to switch to.
+  if (programs.length === 0) return <div className="scheme-beach-club scheme-paint">{springPage}</div>;
+  if (telluridePending && !springPage) return tellurideFailed;
 
   const screens = programs.map((program): ProgramScreen => {
     const agreedAt = agreedAtFor(ambassador, program);
@@ -113,7 +158,9 @@ export default async function AmbassadorDashboard(props: { searchParams: Promise
     };
   });
 
-  return (
+  const ski = telluridePending ? (
+    tellurideFailed
+  ) : (
     <DashboardBody
       screens={screens}
       selected={selected.id}
@@ -123,25 +170,23 @@ export default async function AmbassadorDashboard(props: { searchParams: Promise
       done={done}
     />
   );
+  if (!springPage) return ski;
+
+  // Opens on spring break; Telluride's own links and action results open Ski.
+  const opensOnSki = params.trip === "ski" || Boolean(params.program || params.error || params.done);
+  return <TripTabs initial={opensOnSki ? "ski" : "spring"} spring={springPage} ski={ski} />;
 }
 
 /**
- * The programs this ambassador has on the portal: every one, except a closed
- * Telluride they never agreed to. Nobody should be asked to sign up to a program
- * that has finished, and they then see spring break alone, with no switch.
- *
- * Spring break stays off the portal until its dates are confirmed: its countdown
- * and "count by" lines print the booking closes, which are placeholders until
- * then (lib/signup-deadline.ts). Until it opens the dashboard is what ambassadors
- * have today, with no switch. Telluride is the floor, so the list is never empty.
+ * The programs under the Ski tab: Telluride, unless it has closed and they
+ * never agreed to it, since nobody should be asked to sign up to a program that
+ * has finished. Spring break is never here: it has its own tab, with no
+ * agreement (2 December 2026). While spring break is off sale Telluride is the
+ * floor, so the page is never empty.
  */
 function programsOnPortal(ambassador: PortalAmbassador): AmbassadorProgram[] {
-  const programs = Object.values(PROGRAMS).filter(
-    (p) =>
-      (p.id !== SPRING_BREAK_2027.id || SPRING_BREAK_DATES_CONFIRMED) &&
-      (p.id !== TELLURIDE_2026.id || !programClosed(p) || agreedAtFor(ambassador, p)),
-  );
-  return programs.length > 0 ? programs : [TELLURIDE_2026];
+  const telluride = !programClosed(TELLURIDE_2026) || Boolean(agreedAtFor(ambassador, TELLURIDE_2026));
+  return telluride || !SPRING_BREAK_DATES_CONFIRMED ? [TELLURIDE_2026] : [];
 }
 
 /** The program's departures that are on sale, for the free-trip pick. */

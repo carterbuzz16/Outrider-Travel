@@ -175,6 +175,18 @@ export default function TermsPage() {
           {sectionIndex("payment-plan")}). Deposits are non-refundable, as set
           out in section {sectionIndex("cancellation")}.
         </p>
+        {/* 7.0.0 (1 December 2026): the deposit waiver code, NODEPOSIT
+            (lib/deposit-waiver.ts). Says only what the code does; counsel
+            has not reviewed it. */}
+        <p>
+          A no-deposit code, where we offer one, sets the deposit to{" "}
+          <strong>$0</strong> on the trips and until the time its offer names.
+          It takes nothing off the price. Nothing is charged at booking: your
+          card is saved with our payment processor, the booking moves to{" "}
+          <strong>deposit paid</strong> once it is saved, and the whole price is
+          charged to it as the balance, on the dates in section{" "}
+          {sectionIndex("payment-plan")}.
+        </p>
         <p>
           The deposit is paid by card. The card you use is saved with our
           payment processor and set as the card your installments are charged

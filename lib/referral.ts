@@ -2,7 +2,13 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/supabase";
-import { REFERRAL_COOKIE, isLiveAmbassadorCode, isLiveAttributionCode, normalizeReferralCode } from "@/lib/referral-cookie";
+import {
+  REFERRAL_COOKIE,
+  isLiveAmbassadorCode,
+  isLiveAttributionCode,
+  normalizeReferralCode,
+  referralFirstName,
+} from "@/lib/referral-cookie";
 
 type Admin = SupabaseClient<Database>;
 
@@ -31,7 +37,7 @@ export async function lookupReferral(admin: Admin, raw: unknown): Promise<Referr
   if (!code) return null;
   const { data, error } = await admin
     .from("discount_codes")
-    .select("code, amount, percent_off, active, expires_at, ambassadors(name)")
+    .select("code, amount, percent_off, active, expires_at, waives_deposit, ambassadors(name)")
     .eq("code", code)
     .maybeSingle();
   if (error) {
@@ -59,7 +65,7 @@ export async function lookupAmbassadorCode(admin: Admin, raw: unknown): Promise<
   if (!code) return null;
   const { data, error } = await admin
     .from("discount_codes")
-    .select("code, amount, percent_off, active, expires_at, ambassadors(name)")
+    .select("code, amount, percent_off, active, expires_at, waives_deposit, ambassadors(name)")
     .eq("code", code)
     .maybeSingle();
   if (error) {
@@ -90,4 +96,27 @@ export async function lookupReferralFor(
 /** The code in this browser's referral cookie, unchecked. */
 export async function referralCodeFromCookie(): Promise<string | null> {
   return normalizeReferralCode((await cookies()).get(REFERRAL_COOKIE)?.value);
+}
+
+/**
+ * The ambassador a spring break share link names (/sb/ADAMS, app/sb/[code]),
+ * with the first name for "Invited by", or null. Any live code an ambassador
+ * holds, whatever it takes off, as on the spring break page itself
+ * (lookupAmbassadorCode); never a code with no ambassador behind it, so a
+ * share link can't be made from a chapter code or NODEPOSIT.
+ */
+export async function lookupShareLink(admin: Admin, raw: unknown): Promise<{ code: string; firstName: string | null } | null> {
+  const code = normalizeReferralCode(raw);
+  if (!code) return null;
+  const { data, error } = await admin
+    .from("discount_codes")
+    .select("code, active, expires_at, ambassadors!inner(name)")
+    .eq("code", code)
+    .maybeSingle();
+  if (error) {
+    console.error(`lookupShareLink: ${error.code} ${error.message}`);
+    return null;
+  }
+  if (!data || !isLiveAmbassadorCode(data)) return null;
+  return { code: data.code, firstName: referralFirstName(data.ambassadors?.name) };
 }

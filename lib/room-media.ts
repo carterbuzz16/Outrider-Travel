@@ -439,7 +439,18 @@ export function countPenthouses(tiers: { name: string }[]): number {
  * A penthouse another group has booked. For now that is the tier being full,
  * which is what a whole-group booking of eight makes it; the reservation
  * logic that decides it properly (a group code getting back in) replaces this.
+ *
+ * Not one whose capacity is 0: that is a penthouse withdrawn in /admin/trips
+ * (January's 702, released to the hotel on 4 Nov 2026), which nobody booked.
+ * It reads "Sold out" (Carter, 4 Dec 2026), with no note about another
+ * group's code, since there is no group to join.
  */
-export function isTaken(tierName: string, spotsLeft: number | null): boolean {
-  return roomKeyFor(tierName) === "PENTHOUSE" && spotsLeft !== null && spotsLeft <= 0;
+export function isTaken(tier: { name: string; spotsLeft: number | null; maxCapacity: number | null }): boolean {
+  return (
+    roomKeyFor(tier.name) === "PENTHOUSE" &&
+    tier.maxCapacity !== null &&
+    tier.maxCapacity > 0 &&
+    tier.spotsLeft !== null &&
+    tier.spotsLeft <= 0
+  );
 }

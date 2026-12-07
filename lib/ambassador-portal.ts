@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { loadAmbassadors, type Ambassador } from "@/lib/ambassadors";
+import { loadAmbassadors, loadSpringBreakTravelers, springBreakViewFor, type Ambassador } from "@/lib/ambassadors";
 import { PROGRAMS, TELLURIDE_2026, programFor, type AmbassadorProgram } from "@/lib/ambassador-program";
 import {
   TOOLKIT_BUCKET,
@@ -19,6 +19,7 @@ import {
   type PortalAmbassador,
   type PortalSnapshot,
   type PortalView,
+  type SpringBreakView,
 } from "@/lib/ambassador-rules";
 
 /*
@@ -218,6 +219,20 @@ export async function loadPortalSnapshot(ambassador: PortalAmbassador): Promise<
   }
   const first = programs[agreed[0].id];
   return first ? { ...first, programs } : null;
+}
+
+/**
+ * The spring break section at the top of the dashboard (2 December 2026), for
+ * every ambassador with the portal, agreement or not. Reads only this
+ * ambassador's row and credits, plus the spring break weeks' bookings to find
+ * their own. Null when the data cannot be read. Takes the code from
+ * getPortalAccess, never one from the request.
+ */
+export async function loadSpringBreakView(code: string): Promise<SpringBreakView | null> {
+  const admin = createAdminClient();
+  const [rows, travelers] = await Promise.all([loadAmbassadors(admin, code), loadSpringBreakTravelers(admin)]);
+  const ambassador = rows?.[0];
+  return ambassador ? springBreakViewFor(ambassador, travelers) : null;
 }
 
 export type Announcement = { body: string; createdAt: string };

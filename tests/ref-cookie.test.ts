@@ -9,7 +9,10 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import type * as ReferralCookie from "@/lib/referral-cookie";
 
-type Fake = { codes: Record<string, { amount: number; percent_off: number | null; active: boolean; expires_at: string | null }>; limited: boolean };
+type Fake = {
+  codes: Record<string, { amount: number; percent_off: number | null; active: boolean; expires_at: string | null; name?: string }>;
+  limited: boolean;
+};
 const fake: Fake = { codes: {}, limited: false };
 const seen: string[] = [];
 const realFetch = globalThis.fetch;
@@ -35,7 +38,7 @@ before(async () => {
     const code = new URL(url).searchParams.get("code")?.replace(/^eq\./, "") ?? "";
     // The query joins ambassadors!inner, so a $0 code with no ambassador returns no row.
     const row = fake.codes[code];
-    return Response.json(row ? [{ ...row, ambassadors: { code } }] : []);
+    return Response.json(row ? [{ ...row, ambassadors: { code, name: row.name } }] : []);
   }) as typeof fetch;
   ({ middleware } = (await import("../middleware")) as unknown as { middleware: typeof middleware });
   ({ attributionSource, isLiveAttributionCode, normalizeReferralCode } = await import("@/lib/referral-cookie"));
@@ -128,6 +131,36 @@ test("on the custom trip pages a money-off ambassador code is credited too", asy
   // A $0 code still counts everywhere, as before.
   const plain = await middleware(request("/plan?ref=stein"));
   assert.match(plain.headers.get("set-cookie") ?? "", /outrider_ref=STEIN/);
+});
+
+test("the inviter's first name rides beside the code, readable by the page, and nothing more of them", async () => {
+  // "Invited by Olivia." on /spring-break (2 December 2026).
+  fake.codes = { ADAMS: { ...live, name: "Olivia Adams" }, NONAME: live };
+  fake.limited = false;
+  const res = await middleware(request("/spring-break?ref=adams"));
+  const cookies = res.headers.getSetCookie();
+  const name = cookies.find((c) => c.startsWith("outrider_ref_by="));
+  assert.ok(name, "name cookie set");
+  assert.match(name!, /^outrider_ref_by=Olivia;/);
+  assert.doesNotMatch(name!, /Adams/);
+  assert.doesNotMatch(name!, /HttpOnly/i);
+  // Long enough for the redirect and the page load, then the page clears it:
+  // "Invited by" is for arriving from the link, not every visit after.
+  assert.match(name!, /Max-Age=300/);
+  assert.match(cookies.find((c) => c.startsWith("outrider_ref="))!, /HttpOnly/i);
+
+  // Off spring break the link still credits, but names nobody.
+  const telluride = await middleware(request("/telluride?ref=adams"));
+  assert.match(telluride.headers.get("set-cookie") ?? "", /outrider_ref=ADAMS/);
+  const elsewhere = telluride.headers.getSetCookie().find((c) => c.startsWith("outrider_ref_by="));
+  assert.ok(elsewhere);
+  assert.match(elsewhere!, /Expires=Thu, 01 Jan 1970|Max-Age=0/);
+
+  // A row with no name clears an earlier ambassador's, so it never names the wrong one.
+  const bare = await middleware(request("/spring-break?ref=noname"));
+  const cleared = bare.headers.getSetCookie().find((c) => c.startsWith("outrider_ref_by="));
+  assert.ok(cleared);
+  assert.match(cleared!, /Expires=Thu, 01 Jan 1970|Max-Age=0/);
 });
 
 test("normalizing and liveness", () => {

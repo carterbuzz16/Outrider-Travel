@@ -352,6 +352,44 @@
 }
 
 /*
+ * The Beach Club in the ambassador portal (Carter, 2 December 2026). Two rules
+ * from him the same day: anything ambassadors do with the Beach Club has no club
+ * blue and no espresso blocks ("That's all ski"), and orange is an accent, never
+ * the ground ("The full background of orange is really bad. Don't do that.").
+ * So: the light paper page and espresso ink, with spring orange only on what is
+ * filled in (the main button, the progress bar, a paid friend, the open tab).
+ * Paper by night too, so no espresso ground appears; while the dashboard shows
+ * spring break the whole portal shell takes it, top bar included, through :has().
+ *
+ * Contrast: espresso ink on paper 11:1; deep espresso on a spring orange fill
+ * 4.7:1 (on its hover 5.5:1); orange as text is --accent, the spring orange
+ * darkened to 4.85:1 on paper and 5.25:1 on chalk. The plain spring orange is
+ * 2.9:1 on paper, so it never carries text on a light ground.
+ */
+.scheme-beach-club,
+.scheme-auto:has(.scheme-beach-club) {
+  --surface: var(--color-paper);
+  --surface-raised: var(--color-chalk);
+  --surface-inset: var(--color-warm-gray);
+  --text: var(--color-espresso);
+  --text-secondary: var(--color-taupe);
+  --text-muted: var(--color-taupe);
+  --rule: transparent;
+  --rule-strong: transparent;
+  --rule-faint: transparent;
+  --control-rule: rgb(var(--rgb-espresso) / 0.5);
+  --control-rule-soft: rgb(var(--rgb-espresso) / 0.18);
+  --accent: #9e5520;
+  --accent-solid: var(--color-spring);
+  --accent-solid-hover: #d38a55;
+  --accent-contrast: var(--color-espresso-deep);
+  --flag: var(--color-clay);
+  --flag-ink: var(--color-clay-ink);
+  --focus-ring: var(--color-espresso);
+  color-scheme: light;
+}
+
+/*
  * The one highlighted row inside .scheme-auto (an earned reward, your own
  * place on the leaderboard): .scheme-espresso by day. By night the cards
  * around it are espresso already, so it becomes the club blue panel instead

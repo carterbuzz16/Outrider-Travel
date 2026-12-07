@@ -28,7 +28,8 @@ import { lineForDestination } from "@/lib/trip-lines";
 import { attributionSource } from "@/lib/referral-cookie";
 import { departureClosed, signupsClosed } from "@/lib/signup-deadline";
 import { paymentKindOf, settleFreeBooking } from "@/lib/payments";
-import { syncPaymentFromStripe } from "@/lib/stripe-sync";
+import { syncPaymentFromStripe, syncSetupIntentFromStripe } from "@/lib/stripe-sync";
+import { claimDepositWaiver, depositWaiverStatus, isDepositWaiverCode, waiverErrorCode } from "@/lib/deposit-waiver";
 import { getOrCreateStripeCustomerId } from "@/lib/customers";
 import { checkRateLimit, FAIL_CLOSED } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/client-ip";
@@ -62,12 +63,24 @@ export async function createBooking(formData: FormData) {
   // The Referred by box: an ambassador's $0 code (lib/referral.ts), which
   // goes on the booking beside any discount code.
   const postedReferral = normalizeDiscountCode(formData.get("referral_code"));
+  // A no-deposit code (NODEPOSIT, lib/deposit-waiver.ts), in its own hidden
+  // field once the page has applied it. It can also arrive in either box
+  // above, and is moved here below.
+  const postedWaiver = normalizeDiscountCode(formData.get("deposit_code"));
   // Where a failure sends the traveler back to: the same trip, package, group
-  // code, discount code and referral, so they land where they were rather
-  // than on a blank start. A failure about the code itself leaves the code
-  // out (noCode), or the page would repeat the same complaint beside the error.
-  const back = { tripId, tierId, groupCode: requestedGroupCode, discountCode: postedCode, referralCode: postedReferral };
-  const noCode = { tripId, tierId, groupCode: requestedGroupCode, referralCode: postedReferral };
+  // code, discount code, referral and no-deposit code, so they land where they
+  // were rather than on a blank start. A failure about a code itself leaves
+  // that code out (noCode, noWaiver), or the page would repeat the same
+  // complaint beside the error.
+  const back = {
+    tripId,
+    tierId,
+    groupCode: requestedGroupCode,
+    discountCode: postedCode,
+    referralCode: postedReferral,
+    waiverCode: postedWaiver,
+  };
+  const noCode = { tripId, tierId, groupCode: requestedGroupCode, referralCode: postedReferral, waiverCode: postedWaiver };
   // Neither the terms nor the text-message opt-in is asked for here any more.
   // The terms are agreed to in the one box on the payment step, recorded by
   // acceptTermsForBooking before the card is confirmed; texts are opted into
@@ -257,6 +270,40 @@ export async function createBooking(formData: FormData) {
   const springBreak = lineForDestination(tier.trips.destination).id === "spring-break";
   let discountCode = postedCode;
   let referralCode = postedReferral;
+
+  /*
+   * The no-deposit code (lib/deposit-waiver.ts) goes in a field of its own,
+   * but a link's ?code= posts it in the discount box, and on spring break,
+   * which has no discount box, it may be typed under Ambassador code. Either
+   * way it is moved out to the waiver before the boxes are read as a discount
+   * or a credit, and it is never either.
+   */
+  let waiverCode = postedWaiver;
+  if (discountCode && (discountCode === waiverCode || (!waiverCode && (await isDepositWaiverCode(admin, discountCode))))) {
+    waiverCode = discountCode;
+    discountCode = null;
+  }
+  if (referralCode && (referralCode === waiverCode || (!waiverCode && (await isDepositWaiverCode(admin, referralCode))))) {
+    waiverCode = referralCode;
+    referralCode = null;
+  }
+  // Back without the waiver, with the other boxes as they really were.
+  const noWaiver = { tripId, tierId, groupCode: requestedGroupCode, discountCode, referralCode };
+
+  /*
+   * Only on the deposit plan: paying in full has no deposit to waive, and the
+   * code is then set aside, unclaimed. On the deposit plan it must be usable
+   * on this trip, by this traveler, now, or the traveler goes back with a
+   * sentence saying why (expired after Friday, spring break only, used up) and
+   * the $100 deposit in the figures. Claimed below, once the booking exists.
+   */
+  if (chosenPlan === "deposit" && waiverCode) {
+    const status = await depositWaiverStatus(admin, waiverCode, tripId, user.id);
+    if (status !== "ok") {
+      checkoutError(waiverErrorCode(status), noWaiver);
+    }
+  }
+
   if (discountCode && (await lookupReferralFor(admin, discountCode, springBreak))) {
     referralCode = referralCode ?? discountCode;
     discountCode = null;
@@ -320,11 +367,14 @@ export async function createBooking(formData: FormData) {
 
   const listTotal = chosenPlan === "full" ? computePayInFullAmount(tier.price) : tier.price;
   const totalAmount = applyDiscount(listTotal, discount + credit);
-  const depositAmount = computeDepositAmount(totalAmount);
+  // No deposit (checked above): $0 down and the whole price as the balance. A
+  // booking a code makes free has no deposit to waive and goes the free way.
+  const waived = chosenPlan === "deposit" && waiverCode !== null && totalAmount > 0;
+  const depositAmount = waived ? 0 : computeDepositAmount(totalAmount);
   // A code that leaves no more than the $100 deposit to pay makes the deposit
   // the whole price, with nothing to schedule after it, and the booking would
   // sit at deposit_paid owing nothing. That checkout is a payment in full.
-  const plan: PaymentPlan = chosenPlan === "deposit" && depositAmount >= totalAmount ? "full" : chosenPlan;
+  const plan: PaymentPlan = chosenPlan === "deposit" && !waived && depositAmount >= totalAmount ? "full" : chosenPlan;
   const chargeAmount = plan === "full" ? totalAmount : depositAmount;
   const chargeCents = Math.round(chargeAmount * 100);
 
@@ -337,8 +387,9 @@ export async function createBooking(formData: FormData) {
 
   // Stripe will not take less than 50 cents. Otherwise only reachable with a
   // tier priced at or under the pay-in-full discount, which is a data-entry
-  // slip, not a free trip.
-  if (!free && chargeCents < 50) {
+  // slip, not a free trip. With no deposit nothing is taken now, and it is the
+  // balance, the whole price, that has to clear the minimum.
+  if (!free && (waived ? Math.round(totalAmount * 100) < 50 : chargeCents < 50)) {
     checkoutError("not_payable_online", back);
   }
 
@@ -378,12 +429,27 @@ export async function createBooking(formData: FormData) {
   // A second press of the same button, or the back button and Pay again:
   // the carried booking's card form is still open for this exact charge, so
   // the traveler goes back to it rather than getting a second one.
-  if (carried) {
+  if (carried && !waived) {
     const open = await openCheckoutIntent(carried);
     if (open?.status === "open" && paymentKindOf(open.intent) === plan && open.intent.amount === chargeCents) {
       redirect(`/bookings/${carried.id}/pay`);
     }
     if (open?.status === "moving") {
+      checkoutError("payment_moving", back);
+    }
+  }
+  // The same for a checkout with no deposit, whose card form is a SetupIntent:
+  // still open for the same booking at the same price, it is the one to go back to.
+  if (carried && waived) {
+    const open = await openSetupIntent(carried);
+    if (
+      open === "open" &&
+      Number(carried.deposit_amount) === 0 &&
+      Math.round(Number(carried.total_amount) * 100) === Math.round(totalAmount * 100)
+    ) {
+      redirect(`/bookings/${carried.id}/pay`);
+    }
+    if (open === "moving") {
       checkoutError("payment_moving", back);
     }
   }
@@ -468,7 +534,9 @@ export async function createBooking(formData: FormData) {
       .from("bookings")
       // credit_amount too, so a checkout re-priced after its credit ran out
       // stops claiming one.
-      .update({ total_amount: totalAmount, deposit_amount: depositAmount, credit_amount: credit })
+      // stripe_setup_intent_id too: a no-deposit card form was cancelled with
+      // the rest above, and a new one is opened below if it is still wanted.
+      .update({ total_amount: totalAmount, deposit_amount: depositAmount, credit_amount: credit, stripe_setup_intent_id: null })
       .eq("id", carried.id)
       .eq("status", "pending")
       .select("id")
@@ -574,6 +642,20 @@ export async function createBooking(formData: FormData) {
     await dropDiscountCode(admin, bookingId, "attribution");
   }
 
+  // The no-deposit code, a third redemption row of its own kind beside those
+  // two (lib/deposit-waiver.ts), so its uses can be counted. Claimed under the
+  // code's lock: if it expired, or its last use went, since the check above,
+  // the booking is undone and the traveler goes back without it.
+  if (waived) {
+    const claim = await claimDepositWaiver(admin, waiverCode!, bookingId);
+    if (!claim.ok) {
+      await abandonPendingBooking(admin, bookingId);
+      checkoutError(claim.reason === "used" ? "deposit_code_used" : "deposit_code_invalid", noWaiver);
+    }
+  } else if (carried) {
+    await dropDiscountCode(admin, bookingId, "deposit_waiver");
+  }
+
   // Nothing to charge: straight to the payment step, which asks for the terms
   // and confirms the booking (see `free` above). A carried booking's old card
   // form was cancelled above, so it cannot be paid as well.
@@ -612,6 +694,59 @@ export async function createBooking(formData: FormData) {
    *     all it takes to change this list. Paying off a deposit booking's whole
    *     balance later gets the same list (startBalancePayment).
    */
+  /*
+   * No deposit: nothing is charged now, so the card form is a SetupIntent,
+   * which saves the card to the Customer for the cron to charge off-session on
+   * the balance date (usage off_session), the way setup_future_usage does on a
+   * deposit. Card only, like the deposit, so the installments always come off
+   * a card. Its id goes on the booking (there is no payment row: no money), and
+   * handleSetupIntentSucceeded (lib/payments.ts) confirms the booking once a
+   * card is saved on it. All or nothing, as below.
+   */
+  if (waived) {
+    let setupIntent: Stripe.SetupIntent | undefined;
+    try {
+      // Per booking and per card form, as the PaymentIntent's key: a carried
+      // booking's earlier forms (a deposit row, a cancelled SetupIntent) make
+      // the next key a new one.
+      const attempt = carried ? `${carried.payments.filter(isCheckoutRow).length}-${carried.stripe_setup_intent_id ?? "none"}` : "0";
+      setupIntent = await getStripe().setupIntents.create(
+        {
+          customer: stripeCustomerId,
+          usage: "off_session",
+          payment_method_types: ["card"],
+          metadata: {
+            bookingId,
+            userId: user.id,
+            kind: "deposit_waiver",
+            depositCode: waiverCode!,
+            ...(claimCode ? { discountCode: claimCode } : {}),
+            ...(referral ? { referralCode: referral.code } : {}),
+          },
+        },
+        { idempotencyKey: `checkout-setup-${bookingId}-${attempt}` },
+      );
+      const { data: stamped, error: stampError } = await admin
+        .from("bookings")
+        .update({ stripe_setup_intent_id: setupIntent.id })
+        .eq("id", bookingId)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (stampError || !stamped) throw new Error(stampError?.message ?? "booking is no longer pending");
+    } catch (err) {
+      console.error(`createBooking: booking ${bookingId} (no deposit) could not be set up: ${err instanceof Error ? err.message : err}`);
+      if (setupIntent) {
+        await getStripe()
+          .setupIntents.cancel(setupIntent.id)
+          .catch(() => undefined);
+      }
+      await abandonPendingBooking(admin, bookingId);
+      checkoutError("checkout_failed", back);
+    }
+    redirect(`/bookings/${bookingId}/pay`);
+  }
+
   let paymentIntent: Stripe.PaymentIntent | undefined;
   try {
     // metadata.kind is how the webhook tells a deposit from a payment in full
@@ -1090,6 +1225,8 @@ function checkoutError(
     discountCode?: string | null;
     /** The Referred by box: a code to put back, or "" to come back with it cleared. */
     referralCode?: string | null;
+    /** A no-deposit code to keep applied (lib/deposit-waiver.ts). */
+    waiverCode?: string | null;
   } = {},
 ): never {
   const params = new URLSearchParams();
@@ -1098,6 +1235,7 @@ function checkoutError(
   if (where.groupCode) params.set("group", where.groupCode);
   if (where.discountCode) params.set("code", where.discountCode);
   if (where.referralCode !== undefined && where.referralCode !== null) params.set("referred", where.referralCode);
+  if (where.waiverCode) params.set("waiver", where.waiverCode);
   params.set("error", code);
   redirect(`/bookings/new?${params.toString()}`);
 }
@@ -1144,6 +1282,9 @@ type OwnPending = {
   status: string;
   created_at: string;
   group_code: string | null;
+  total_amount: number;
+  deposit_amount: number;
+  stripe_setup_intent_id: string | null;
   payments: { id: string; status: string; scheduled_date: string | null; stripe_payment_intent_id: string | null }[];
 };
 
@@ -1178,7 +1319,9 @@ async function ownPendingCheckouts(
 ): Promise<OwnPending[]> {
   const { data } = await admin
     .from("bookings")
-    .select("id, status, created_at, group_code, payments(id, status, scheduled_date, stripe_payment_intent_id)")
+    .select(
+      "id, status, created_at, group_code, total_amount, deposit_amount, stripe_setup_intent_id, payments(id, status, scheduled_date, stripe_payment_intent_id)",
+    )
     .eq("user_id", userId)
     .eq("tier_id", tierId)
     .eq("status", "pending")
@@ -1225,6 +1368,26 @@ async function openCheckoutIntent(
     }
   }
   return null;
+}
+
+/**
+ * A pending booking's no-deposit card form (a SetupIntent, lib/deposit-waiver.ts),
+ * as openCheckoutIntent reads a deposit's: "open" while it can still take a card,
+ * "moving" once a card is saved (settled on the spot), null for none usable.
+ */
+async function openSetupIntent(booking: OwnPending): Promise<"open" | "moving" | null> {
+  if (!booking.stripe_setup_intent_id) return null;
+  try {
+    const setup = await getStripe().setupIntents.retrieve(booking.stripe_setup_intent_id);
+    if (OPEN_INTENT_STATUSES.includes(setup.status)) return "open";
+    if (setup.status === "succeeded" || setup.status === "processing") {
+      if (setup.status === "succeeded") await syncSetupIntentFromStripe(setup);
+      return "moving";
+    }
+    return null;
+  } catch {
+    return "moving";
+  }
 }
 
 /**

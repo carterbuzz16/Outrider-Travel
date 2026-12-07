@@ -136,10 +136,25 @@ export const TERMS: LegalDocumentMeta = {
   // lists the spring break dates from lib/installments.ts. Nothing changes for
   // a Telluride booking, made before or after, so no re-acceptance or notice.
   // Carter's lawyer may revise the spring break text; counsel sign-off is owed.
-  version: "6.1.0",
+  // 7.0.0: MAJOR, by the same rule as 6.0.0, because it changes when a January
+  // traveler pays: the January departure's balance is one installment on
+  // December 11, 2026, in place of November 20 and December 1, both passed by
+  // then (Carter, 1 December 2026). January bookings made before this keep the
+  // dates they agreed to. Section 4 also gains a paragraph on the no-deposit
+  // code (NODEPOSIT, lib/deposit-waiver.ts): a $0 deposit, the card saved, the
+  // whole price charged as the balance. Nothing changes for a booking already
+  // made, so no re-acceptance; counsel sign-off is owed on both.
+  // 7.1.0: MINOR, as 3.1.0: it withdraws an offer for bookings not yet made.
+  // A January booking made on or after December 4, 2026 is paid in full at
+  // booking (PAY_IN_FULL_FROM_BY_START, lib/installments.ts; Carter, 4
+  // December 2026), so section 5 lists January beside December. No January
+  // booking existed that day, so nobody on a payment plan is affected and no
+  // re-acceptance or notice is needed. January's bookings now close at the end
+  // of December 11 (lib/signup-deadline.ts), which the Terms do not state.
+  version: "7.1.0",
   status: "in-force",
-  effectiveDate: "2026-11-10",
-  lastUpdated: "2026-11-10",
+  effectiveDate: "2026-12-04",
+  lastUpdated: "2026-12-04",
   sections: [
     { id: "about", title: "Who these terms are between" },
     { id: "eligibility", title: "Eligibility and your account" },

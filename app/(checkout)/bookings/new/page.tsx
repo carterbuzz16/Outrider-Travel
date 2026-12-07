@@ -11,8 +11,10 @@ import {
   computePayInFullAmount,
   holdSpotLine,
   klarnaPhrase,
+  noDepositLine,
   payInFullSaving,
 } from "@/lib/deposit";
+import { WAIVER_REFUSED, depositWaiverStatus, isDepositWaiverCode } from "@/lib/deposit-waiver";
 import { discountCodeAmount, normalizeDiscountCode } from "@/lib/discount-codes";
 import { lookupReferral, lookupReferralFor, referralCodeFromCookie, type Referral } from "@/lib/referral";
 import { closeLabel, signupsClosed, SIGNUPS_CLOSED_LABEL } from "@/lib/signup-deadline";
@@ -83,6 +85,8 @@ export default async function NewBookingPage(props: {
     referred?: string;
     /** A referral link that lands here directly (middleware.ts also keeps it in the cookie). */
     ref?: string;
+    /** A no-deposit code the page applied (lib/deposit-waiver.ts), carried through reloads. */
+    waiver?: string;
   }>;
 }) {
   const searchParams = await props.searchParams;
@@ -135,9 +139,13 @@ export default async function NewBookingPage(props: {
   // An ambassador's $0 code in the discount box is not a discount: it moves
   // to Referred by (below), as createBooking moves it, and the discount box
   // comes up empty. The playbook told friends to use the discount box.
+  //
+  // A no-deposit code in ?code= (the Travel Tuesday email's link,
+  // lib/deposit-waiver.ts) is neither: it is read below as the waiver.
   const typedCode = normalizeDiscountCode(searchParams.code);
-  const movedReferral = typedCode ? await lookupReferral(createAdminClient(), typedCode) : null;
-  const linkCode = movedReferral ? null : typedCode;
+  const typedCodeIsWaiver = typedCode ? await isDepositWaiverCode(createAdminClient(), typedCode) : false;
+  const movedReferral = typedCode && !typedCodeIsWaiver ? await lookupReferral(createAdminClient(), typedCode) : null;
+  const linkCode = movedReferral || typedCodeIsWaiver ? null : typedCode;
   const cookieCode = searchParams.code === undefined ? await offerCodeFromCookie() : null;
   const discountCode = linkCode ?? cookieCode;
   const codeChecked =
@@ -222,9 +230,34 @@ export default async function NewBookingPage(props: {
    * against the per-IP cap above.
    */
   const admin = createAdminClient();
+
+  /*
+   * The no-deposit code (lib/deposit-waiver.ts): from ?waiver= once applied,
+   * else from the email's ?code=, else typed under Ambassador code, which
+   * spring break shows in place of a discount box. Moved out of that box, as
+   * an ambassador's code is moved out of the discount box. Checked against
+   * this trip, so on Telluride it is refused with a line saying why, and the
+   * $100 deposit stands. createBooking checks it again and claims it.
+   */
+  const referredRaw = normalizeDiscountCode(searchParams.referred);
+  const referredIsWaiver = referredRaw ? await isDepositWaiverCode(admin, referredRaw) : false;
+  const waiverCandidate =
+    normalizeDiscountCode(searchParams.waiver) ??
+    (typedCodeIsWaiver ? typedCode : null) ??
+    (referredIsWaiver ? referredRaw : null);
+  let waiver: { code: string } | null = null;
+  let waiverRefused: string | null = null;
+  if (trip && waiverCandidate) {
+    const status = await depositWaiverStatus(admin, waiverCandidate, trip.id, user?.id);
+    if (status === "ok") waiver = { code: waiverCandidate };
+    else if (status) waiverRefused = WAIVER_REFUSED[status];
+  }
+  // The box as if the waiver had never been typed in it.
+  const referredParam = referredIsWaiver ? undefined : searchParams.referred;
+
   let referral: ReferralBox | null = null;
   let referralRejected: string | null = null;
-  const typedReferral = normalizeDiscountCode(searchParams.referred);
+  const typedReferral = referredIsWaiver ? null : referredRaw;
   // On spring break a money-off ambassador code in ?code= moves over as well,
   // since there it is only the credit; elsewhere only a $0 one does (above).
   const moved = springBreak && linkCode ? await lookupReferralFor(admin, linkCode, true) : movedReferral;
@@ -234,7 +267,7 @@ export default async function NewBookingPage(props: {
     else referralRejected = typedReferral;
   } else if (moved) {
     referral = { code: moved.code, name: moved.name, from: "moved" };
-  } else if (searchParams.referred === undefined) {
+  } else if (referredParam === undefined) {
     const fromLink =
       (await lookupReferralFor(admin, searchParams.ref, springBreak)) ??
       (await lookupReferralFor(admin, await referralCodeFromCookie(), springBreak));
@@ -336,9 +369,11 @@ export default async function NewBookingPage(props: {
                 rejectedCode={discountRejected ? discountCode : null}
                 referral={referral}
                 rejectedReferral={referralRejected}
-                referralCleared={searchParams.referred === "" && !referral}
+                referralCleared={referredParam === "" && !referral}
                 signedIn={signedIn}
                 credit={credit}
+                waiver={waiver}
+                waiverRefused={waiverRefused}
               />
             </div>
             {hasPenthouse && (
@@ -379,6 +414,7 @@ export default async function NewBookingPage(props: {
                   group={searchParams.group}
                   code={normalizeDiscountCode(searchParams.code) ?? undefined}
                   referred={referral?.from === "typed" ? referral.code : undefined}
+                  waiver={waiverCandidate !== typedCode ? (waiverCandidate ?? undefined) : undefined}
                 />
               </div>
             ))}
@@ -442,6 +478,8 @@ function Packages({
   referralCleared,
   signedIn,
   credit,
+  waiver,
+  waiverRefused,
 }: {
   trip: PublicTrip;
   requestedPackage?: string;
@@ -462,6 +500,10 @@ function Packages({
   signedIn: boolean;
   /** The account's new-account credit, if it still has it. */
   credit: WelcomeCredit | null;
+  /** A no-deposit code that checked out for this trip (lib/deposit-waiver.ts). */
+  waiver: { code: string } | null;
+  /** Why a no-deposit code in the link or a box did not, said beside the order. */
+  waiverRefused: string | null;
 }) {
   // The credit and a code do not combine: the bigger one comes off, the code
   // on a tie (creditOrCode, as createBooking decides it). Only that one is in
@@ -490,7 +532,9 @@ function Packages({
     // createBooking, so these are exactly the figures the card will be charged.
     const price = applyDiscount(tier.price, off);
     const full = applyDiscount(computePayInFullAmount(tier.price), off);
-    const deposit = computeDepositAmount(price);
+    // No deposit with a waiver, as createBooking prices it: $0 down and the
+    // whole price as the balance. Not on a package a code makes free.
+    const deposit = waiver && price > 0 ? 0 : computeDepositAmount(price);
     const saving = payInFullSaving(tier.price);
     // The same split and dates scheduleInstallments will write once the
     // deposit clears, so the form names the payments the card will see.
@@ -514,8 +558,16 @@ function Packages({
       balanceLabel: formatAmount(Math.round((price - deposit) * 100) / 100),
       scheduleLabel: schedule.map((row) => `${formatAmount(row.amount)} on ${formatDay(row.date)}`).join(" and "),
       // Nothing to split when a code leaves no more than the deposit, and
-      // createBooking takes that checkout as a payment in full.
-      holdLine: schedule.length > 0 ? holdSpotLine(schedule.length, full) : null,
+      // createBooking takes that checkout as a payment in full. Nor once the
+      // departure is paid in full at booking (mustPayInFull: January from 4
+      // December 2026), where "$100 holds your spot" would contradict the one
+      // plan on offer; fullOnlyNote says how it is paid instead.
+      holdLine:
+        schedule.length === 0 || mustPayInFull(trip.startDate)
+          ? null
+          : waiver && deposit === 0
+            ? noDepositLine(waiver.code, schedule.length, full)
+            : holdSpotLine(schedule.length, full),
       klarnaLabel: klarnaPhrase(full),
       // One balance payment (December, on the signup deadline): Klarna gets
       // its own line under the deposit, since a single larger charge is the
@@ -590,6 +642,8 @@ function Packages({
           : null
       }
       signedIn={signedIn}
+      waiver={waiver}
+      waiverRefused={waiverRefused}
       credit={credit && applied.credit > 0 ? { label: formatAmount(credit.amount), expiresAt: credit.expiresAt } : null}
       setAside={
         discount && !attributionOnly && applied.code === 0
@@ -619,6 +673,7 @@ function Departures({
   group,
   code,
   referred,
+  waiver,
 }: {
   trips: PublicTrip[];
   requestedPackage?: string;
@@ -627,12 +682,15 @@ function Departures({
   code?: string;
   /** A Referred by code typed before the dates were chosen. A link's is in the cookie. */
   referred?: string;
+  /** A no-deposit code not already carried as ?code=. */
+  waiver?: string;
 }) {
   const packageParam =
     (requestedPackage ? `&package=${encodeURIComponent(requestedPackage)}` : "") +
     (group ? `&group=${encodeURIComponent(group)}` : "") +
     (code ? `&code=${encodeURIComponent(code)}` : "") +
-    (referred ? `&referred=${encodeURIComponent(referred)}` : "");
+    (referred ? `&referred=${encodeURIComponent(referred)}` : "") +
+    (waiver ? `&waiver=${encodeURIComponent(waiver)}` : "");
   return (
     <ul className="m-0 mt-8 flex list-none flex-col gap-3 p-0">
       {trips.map((trip) => {

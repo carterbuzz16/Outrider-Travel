@@ -164,9 +164,14 @@ export async function confirmFreeBookingRow(admin: Admin, bookingId: string): Pr
 
 /**
  * Takes a code of one kind off a booking that is being re-priced without
- * one: its discount, or its ambassador's code. The other kind stays.
+ * one: its discount, its ambassador's code, or its no-deposit code
+ * (lib/deposit-waiver.ts). The other kinds stay.
  */
-export async function dropDiscountCode(admin: Admin, bookingId: string, kind: "discount" | "attribution") {
+export async function dropDiscountCode(
+  admin: Admin,
+  bookingId: string,
+  kind: "discount" | "attribution" | "deposit_waiver",
+) {
   const { error } = await admin.from("discount_redemptions").delete().eq("booking_id", bookingId).eq("kind", kind);
   if (error) console.error(`dropDiscountCode(${bookingId}, ${kind}) failed: ${error.code} ${error.message}`);
 }

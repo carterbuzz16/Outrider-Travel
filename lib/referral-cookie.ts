@@ -25,6 +25,52 @@ export const REFERRAL_COOKIE_OPTIONS = {
   maxAge: REFERRAL_MAX_AGE_SECONDS,
 };
 
+/*
+ * Who sent them, for "Invited by Olivia." on /spring-break (2 December 2026).
+ * Set by an ambassador's spring break link beside the referral cookie, holding
+ * the ambassador's first name and nothing else. The page is cached for everyone,
+ * so the line is drawn in the browser, which is why this one is readable by page
+ * script. It never decides a credit: checkout reads the code from the httpOnly
+ * cookie above, and this is only ever shown.
+ *
+ * Shown once, on arrival from the link, and never again (Carter, 2 December
+ * 2026: it showed "every time you go back to the page, even without /adams in
+ * the URL"). So it lives only long enough to cover the redirect and the page
+ * load, and the page clears it the moment it shows the line (InvitedBy.tsx).
+ * The credit itself is the 30-day cookie above, untouched by any of this.
+ */
+export const REFERRAL_NAME_COOKIE = "outrider_ref_by";
+
+export const REFERRAL_NAME_MAX_AGE_SECONDS = 5 * 60;
+
+export const REFERRAL_NAME_COOKIE_OPTIONS = {
+  ...REFERRAL_COOKIE_OPTIONS,
+  httpOnly: false,
+  maxAge: REFERRAL_NAME_MAX_AGE_SECONDS,
+};
+
+/**
+ * The part of an ambassador's name a stranger's browser is told: the first word,
+ * letters only, capped, so "Olivia Adams" is "Olivia". Null when nothing is left.
+ * The page runs the same rule again on what it reads back.
+ */
+export function referralFirstName(name: unknown): string | null {
+  if (typeof name !== "string") return null;
+  const first = name.trim().split(/\s+/)[0] ?? "";
+  const letters = first.replace(/[^\p{L}\p{M}'-]/gu, "").replace(/^['-]+|['-]+$/g, "").slice(0, 24);
+  return letters.length > 0 ? letters.charAt(0).toUpperCase() + letters.slice(1) : null;
+}
+
+/**
+ * An ambassador's spring break share link, as a path (2 December 2026): short
+ * enough to text, /sb/ADAMS. app/sb/[code]/route.ts remembers the ambassador
+ * and sends the visitor on to /spring-break. Spring break only: Telluride's
+ * links stay /telluride?ref=.
+ */
+export function shareLinkPath(code: string): string {
+  return `/sb/${code.toUpperCase()}`;
+}
+
 /**
  * A code as discount_codes stores it, by the same rule as
  * normalizeDiscountCode (lib/discount-codes.ts), so ?ref=stein, ?ref=Stein
@@ -40,13 +86,26 @@ export function normalizeReferralCode(raw: unknown): string | null {
  * Whether a discount_codes row is an ambassador's code that can be used now:
  * worth $0 (an attribution code, tracking_only_codes migration), switched on,
  * and not past its expires_at. A code that takes money off is never one,
- * however it is typed.
+ * however it is typed, and nor is a no-deposit code (NODEPOSIT,
+ * lib/deposit-waiver.ts), which is worth $0 too but credits nobody.
  */
 export function isLiveAttributionCode(
-  row: { amount: number | string | null; percent_off: number | null; active: boolean; expires_at: string | null },
+  row: {
+    amount: number | string | null;
+    percent_off: number | null;
+    active: boolean;
+    expires_at: string | null;
+    waives_deposit?: boolean | null;
+  },
   now: Date = new Date(),
 ): boolean {
-  return row.amount !== null && Number(row.amount) === 0 && row.percent_off === null && isLiveAmbassadorCode(row, now);
+  return (
+    row.amount !== null &&
+    Number(row.amount) === 0 &&
+    row.percent_off === null &&
+    row.waives_deposit !== true &&
+    isLiveAmbassadorCode(row, now)
+  );
 }
 
 /**

@@ -18,7 +18,8 @@ import {
   type AmbassadorStatus,
 } from "@/lib/ambassadors";
 import { ANNOUNCEMENT_MAX, NO_PORTAL_STATUSES, TOOLKIT_BUCKET, TOOLKIT_SHARED, schoolSlug } from "@/lib/ambassador-rules";
-import { PROGRAMS, TELLURIDE_2026, programForDeparture, type AmbassadorProgram } from "@/lib/ambassador-program";
+import { PROGRAMS, SPRING_BREAK_2027, TELLURIDE_2026, programForDeparture, type AmbassadorProgram } from "@/lib/ambassador-program";
+import { shareLinkPath } from "@/lib/referral-cookie";
 import { isToolkitObjectPath, MAX_UPLOAD_BYTES } from "@/lib/toolkit-upload";
 import {
   LAST_BOOKING_CLOSE_LABEL,
@@ -118,9 +119,14 @@ export default async function AmbassadorsPage(props: {
         lede={`A booking counts toward the trip it is on, once it carries the ambassador's code and is paid in full by the end of its week's date, Central. ${Object.values(PROGRAMS).map((p) => `${p.name}: ${p.goal} friends, by ${countByWords(p)}.`).join(" ")} Cancelled and refunded bookings, held spots and test bookings never count. Ambassadors see the same count at /ambassador/dashboard.`}
         back={{ href: "/admin", label: "Overview" }}
         actions={
-          <Button href="/admin/ambassadors/export" variant="secondary" size="sm">
-            Export CSV
-          </Button>
+          <span className="flex flex-wrap gap-2">
+            <Button href="/admin/ambassadors/spring-break" variant="secondary" size="sm">
+              Spring break list
+            </Button>
+            <Button href="/admin/ambassadors/export" variant="secondary" size="sm">
+              Export CSV
+            </Button>
+          </span>
         }
       />
 
@@ -371,7 +377,7 @@ export default async function AmbassadorsPage(props: {
   );
 }
 
-/** "November 14 (December), December 4 (January)", from the program config. */
+/** "November 14 (December), December 11 (January)", from the program config. */
 function countByWords(program: AmbassadorProgram): string {
   return Object.values(program.departures)
     .map((d) => `${d.countByLabel} (${d.closingName ?? d.label})`)
@@ -522,7 +528,8 @@ function AmbassadorRow({
           {Object.values(PROGRAMS).map((p) => (
             <CopyLinkButton
               key={p.id}
-              path={referralPath(a.code, p)}
+              // Spring break's is the short link ambassadors text (/sb/CODE, 2 December 2026).
+              path={p.id === SPRING_BREAK_2027.id ? shareLinkPath(a.code) : referralPath(a.code, p)}
               label={`Copy ${p.nameInSentence} link`}
               className="min-h-9 px-3"
             />

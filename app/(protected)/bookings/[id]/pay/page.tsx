@@ -8,7 +8,8 @@ import { chooseAgainPath, isStalePending, recheckStaleCheckout, staleCheckoutCod
 import { getStripe } from "@/lib/stripe";
 import { installmentSchedule, latePaymentNote } from "@/lib/installments";
 import { paymentKindOf } from "@/lib/payments";
-import { syncPaymentFromStripe } from "@/lib/stripe-sync";
+import { syncPaymentFromStripe, syncSetupIntentFromStripe } from "@/lib/stripe-sync";
+import { bookingWaiverCode } from "@/lib/deposit-waiver";
 import { formatAmount } from "@/lib/balance";
 import { PAY_IN_FULL_DISCOUNT, klarnaPhrase } from "@/lib/deposit";
 import { getRoomMedia } from "@/lib/room-media";
@@ -64,7 +65,7 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
   const { data: booking } = await supabase
     .from("bookings")
     .select(
-      "id, status, created_at, total_amount, deposit_amount, trips(name, destination, start_date, end_date), tiers(name, price, group_exclusive), payments(status, stripe_payment_intent_id, scheduled_date)"
+      "id, trip_id, status, created_at, total_amount, deposit_amount, stripe_setup_intent_id, trips(name, destination, start_date, end_date), tiers(name, price, group_exclusive), payments(status, stripe_payment_intent_id, scheduled_date)"
     )
     .eq("id", params.id)
     .single();
@@ -100,6 +101,26 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
     return <FreeBooking booking={booking} />;
   }
 
+  /*
+   * No deposit (NODEPOSIT, lib/deposit-waiver.ts): the card form is a
+   * SetupIntent on the booking, which saves the card and takes nothing. Its
+   * own reads, then the same page as a deposit, with $0 due today. A card
+   * already saved, and the booking not told yet, is settled here and the
+   * traveler moved on, as a deposit already paid is below.
+   */
+  const waived = Number(booking.deposit_amount) === 0 && Boolean(booking.stripe_setup_intent_id);
+  let clientSecret: string;
+  let payingInFull = false;
+  if (waived) {
+    const setup = await getStripe().setupIntents.retrieve(booking.stripe_setup_intent_id!);
+    if (setup.status === "succeeded" || setup.status === "processing") {
+      if (setup.status === "succeeded") await syncSetupIntentFromStripe(setup);
+      redirect(`/bookings/${booking.id}/confirmation`);
+    }
+    // Cancelled: the checkout was let go (lib/stale-checkout.ts). Choose again.
+    if (setup.status === "canceled") redirect(chooseAgainPath(booking.trip_id));
+    clientSecret = setup.client_secret!;
+  } else {
   // The checkout row: the one with no scheduled date. Read by shape rather
   // than position. A checkout whose plan was switched (createBooking carries
   // the booking on and replaces its card form) also has the old row, marked
@@ -133,6 +154,12 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
     redirect(`/bookings/${booking.id}/confirmation`);
   }
 
+  // Which plan was picked at booking is read off the intent itself (set by
+  // createBooking), not from anything the browser sends.
+  payingInFull = paymentKindOf(paymentIntent) === "full";
+  clientSecret = paymentIntent.client_secret!;
+  }
+
   // A checkout opened more than 30 minutes ago no longer holds its bed. If
   // the package filled up, or another group took the penthouse, in that time,
   // the checkout is released here rather than offered a card form it could
@@ -150,10 +177,8 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
   const depositAmount = Number(booking.deposit_amount);
   const balance = Math.max(0, Math.round((total - depositAmount) * 100) / 100);
 
-  // Which plan was picked at booking is read off the intent itself (set by
-  // createBooking), not from anything the browser sends. A payment in full
-  // has no schedule to preview; total_amount already has the discount off.
-  const payingInFull = paymentKindOf(paymentIntent) === "full";
+  // A payment in full has no schedule to preview; total_amount already has
+  // the discount off.
   // The schedule the traveler is about to agree to. The rows do not exist yet:
   // scheduleInstallments writes them once the deposit clears, which is after
   // this page, from the same function, so the two agree. Display only; if they
@@ -179,6 +204,8 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
   // The new-account credit (lib/welcome-credit.ts), also already off the
   // total, and also shown as its own line.
   const creditOff = await bookingCredit(createAdminClient(), booking.id);
+  // The no-deposit code, named in the order; it takes nothing off the price.
+  const waiverCode = waived ? await bookingWaiverCode(createAdminClient(), booking.id) : null;
   // A tier repriced since booking would make the difference something else,
   // so it only shows when it is exactly what the discount can account for.
   const difference = listPrice !== null ? Math.round((listPrice - codeOff - creditOff - total) * 100) / 100 : 0;
@@ -198,7 +225,7 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
             then the order, then the card. */}
         <header className="mt-8 border-b border-[--rule] pb-6 md:mt-10">
           <h1 id="payment-heading" className="t-heading text-[--text]">
-            {payingInFull ? "Pay for your trip" : "Pay your deposit"}
+            {payingInFull ? "Pay for your trip" : waived ? "Save your card" : "Pay your deposit"}
           </h1>
           <p className="mt-2 max-w-measure font-body text-body leading-[1.65] text-[--text-secondary]">
             {payingInFull ? (
@@ -208,6 +235,19 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                 {PAY_IN_FULL_DISCOUNT > 0 && `, with ${formatPrice(PAY_IN_FULL_DISCOUNT)} off for paying it all now`}
                 . Pay by card, or {klarnaPhrase(dueToday)}. We take nothing more after this, and
                 don&rsquo;t keep the card. Your place is held for 30 minutes while you pay.
+              </>
+            ) : waived && schedule[0] ? (
+              // No deposit: nothing today, and the card is for the balance.
+              <>
+                <span className="tabular-nums text-[--text]">{formatAmount(0)}</span> today.{" "}
+                {waiverCode ? `${waiverCode} holds your spot with no deposit. ` : "Your spot is held with no deposit. "}
+                <span className="text-[--text]">
+                  The rest, <span className="tabular-nums">{formatAmount(schedule[0].amount)}</span>, comes off this
+                  card on {formatDay(schedule[0].date)}
+                  {schedule.length > 1 ? " and the dates below" : ""}.
+                </span>{" "}
+                {lateNote ? `${lateNote} ` : ""}Or pay it off with Klarna from your bookings page before then. Your
+                place is held for 30 minutes while you finish.
               </>
             ) : lateNote && schedule[0] ? (
               // Booked after one of the trip's payment dates: that payment is
@@ -271,7 +311,7 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                 <Line label="Dates" value={formatDateRange(trip.start_date, trip.end_date)} />
                 <Line
                   label="Plan"
-                  value={payingInFull ? "Paid in full" : `${formatAmount(depositAmount)} deposit`}
+                  value={payingInFull ? "Paid in full" : waived ? "No deposit" : `${formatAmount(depositAmount)} deposit`}
                 />
               </dl>
             )}
@@ -290,6 +330,7 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                 ) : (
                   <Line label="Trip price" value={formatAmount(total)} />
                 )}
+                {waiverCode && <Line label={`Code ${waiverCode}`} value="No deposit" />}
                 {!payingInFull && <Line label="Paid later" value={formatAmount(balance)} />}
                 <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-[--rule-strong] pt-4">
                   <dt className="font-body text-body font-medium text-[--text]">Due today</dt>
@@ -304,7 +345,13 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                   className="mt-7"
                   caption="Your payment schedule"
                   rows={[
-                    { key: "today", date: "Today", note: "Deposit", amount: formatAmount(depositAmount), current: true },
+                    {
+                      key: "today",
+                      date: "Today",
+                      note: waived ? "No deposit" : "Deposit",
+                      amount: formatAmount(depositAmount),
+                      current: true,
+                    },
                     ...schedule.map((row, i) => ({
                       key: `due-${i}`,
                       date: formatDay(row.date),
@@ -326,7 +373,14 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                     (lib/spring-break-terms.ts), so it gets Carter's own sentence in
                     place of "non-refundable". The sliding scale is the Terms' own,
                     for both trips. */}
-                {tripTermsFor(booking.trips?.destination) ? (
+                {waived ? (
+                  // No deposit, so nothing here is a deposit to keep or refund.
+                  <>
+                    <span className="font-medium text-[--text]">There&rsquo;s no deposit on this booking. </span>
+                    Anything you pay is refunded on a sliding scale that closes 30 days before the trip. If an
+                    installment is missed, your spot may be released.
+                  </>
+                ) : tripTermsFor(booking.trips?.destination) ? (
                   <>
                     <span className="font-medium text-[--text]">{SPRING_BREAK_TERMS.paragraphs[0]} </span>
                     Anything you pay above the deposit is refunded on a sliding scale that closes 30 days
@@ -335,7 +389,7 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                 ) : (
                   <span className="font-medium text-[--text]">The deposit is non-refundable. </span>
                 )}
-                {tripTermsFor(booking.trips?.destination) ? null : payingInFull ? (
+                {waived || tripTermsFor(booking.trips?.destination) ? null : payingInFull ? (
                   <>
                     Of this payment, <span className="tabular-nums">{formatAmount(depositAmount)}</span> is
                     the deposit, and once it clears that part is not refundable, whatever the reason for
@@ -375,10 +429,11 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
               </p>
             )}
             <CheckoutForm
-              clientSecret={paymentIntent.client_secret!}
+              clientSecret={clientSecret}
               bookingId={booking.id}
               amountLabel={formatAmount(dueToday)}
-              submitLabel={payingInFull ? `Pay ${formatAmount(dueToday)}` : undefined}
+              submitLabel={payingInFull ? `Pay ${formatAmount(dueToday)}` : waived ? "Save card, $0 today" : undefined}
+              mode={waived ? "setup" : "payment"}
               acceptTerms
               tripTerms={tripTermsFor(booking.trips?.destination)}
               cardOnly={!payingInFull}

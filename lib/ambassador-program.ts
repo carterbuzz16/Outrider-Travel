@@ -26,17 +26,24 @@ import {
  * till December 4", so a friend on the January departure counts if they are
  * paid in full by the end of December 4, Central; a December friend by the
  * end of November 14. Bookings close on the same two dates, each week its own
- * (Carter, 29 October 2026: "split by trip", lib/signup-deadline.ts).
+ * (Carter, 29 October 2026: "split by trip", lib/signup-deadline.ts). On 4
+ * December 2026 Carter moved January's close to December 11, and the count
+ * moved with it, by the same rule: a friend who books and pays in full by then
+ * counts. Later, never earlier, than the agreement promised.
  *
  * Spring break 2027 at Zemi Miches (3 November 2026). Carter's words: "Ten
  * friends and your trip is free." Released Telluride ambassadors keep the
- * portal for it. Nothing else about it is decided, so nothing else is promised:
- * no per-friend credit, no held spot, no pick of a week (lib/ambassador-rules.ts
+ * portal for it. No held spot and no pick of a week (lib/ambassador-rules.ts
  * and the dashboard read those from here), and a friend counts by their own
- * week's booking close, which is itself a placeholder until Carter confirms it
- * (lib/signup-deadline.ts). Still to decide: the credit, a held spot, the
- * paid-by date, which week a free trip is for, and whether everyone moves over
- * automatically. Today everyone with the portal sees it and agrees on their own.
+ * week's booking close (lib/signup-deadline.ts), after the January 8 balance.
+ *
+ * 2 December 2026, Carter: $100 off the ambassador's own trip for every friend
+ * who books with their code and pays in full; ten paid friends and their own
+ * spot is free. Every ambassador is in automatically, with no agreement to
+ * accept and nothing to join: the dashboard shows spring break first, from the
+ * share link (/sb/CODE, lib/referral-cookie.ts) down, for everyone with the
+ * portal. The agreement below stays as the record of what early acceptances
+ * read, and is no longer asked of anyone.
  *
  * One ambassador, one code, both programs (3 November 2026). ambassadors.program
  * holds one value and Telluride sells beside spring break until it closes, so a
@@ -170,7 +177,7 @@ export const TELLURIDE_2026: AmbassadorProgram = {
       label: "January",
       dates: "January 4 to 8",
       countBy: JANUARY_COUNT_BY,
-      countByLabel: "December 4",
+      countByLabel: labelFor(JANUARY_COUNT_BY),
     },
   },
   landingPath: "/telluride",
@@ -194,7 +201,11 @@ export const TELLURIDE_2026: AmbassadorProgram = {
     // acceptance points at the text it agreed to.
     terms: [
       "Your code and your link are yours. Your code takes nothing off for your friends. It tells us they came from you.",
-      `A friend counts toward your 5 when they book with your code or your link and their trip is paid in full by the end of ${SIGNUP_DEADLINE_LABEL} (December trip) or ${labelFor(JANUARY_DEADLINE)} (January trip), Central time. Bookings close on the same dates.`,
+      // "December 4" as accepted: this is the record of what telluride-2026.2
+      // said, so it does not follow JANUARY_DEADLINE, which moved to December
+      // 11 on 4 December 2026 (the count moved with it, in the ambassador's
+      // favour). Nobody is asked to accept this agreement any more.
+      `A friend counts toward your 5 when they book with your code or your link and their trip is paid in full by the end of ${SIGNUP_DEADLINE_LABEL} (December trip) or December 4 (January trip), Central time. Bookings close on the same dates.`,
       "Cancelled and refunded bookings don’t count.",
       "Bring 5 friends who count and your trip is free. You pick the December or the January trip.",
       "Short of 5, every friend who counts takes $100 off your own spot.",
@@ -223,7 +234,7 @@ const SPRING_BREAK_LAST_CLOSE = new Date(
  * Friends who count for a free trip, on spring break and every program after it
  * (Carter, 30 November 2026: "get 10 people to sign up, and your trip is free").
  * /ambassador states this one number for every kind of trip. Telluride's 5 stays
- * for the ambassadors who agreed to it, until Telluride closes on December 4.
+ * for the ambassadors who agreed to it, until Telluride closes on December 11.
  */
 export const FREE_TRIP_GOAL = 10;
 
@@ -234,7 +245,9 @@ export const SPRING_BREAK_2027: AmbassadorProgram = {
   name: "Spring break",
   nameInSentence: "spring break",
   goal: SPRING_BREAK_GOAL,
-  perFriendCredit: 0,
+  // Carter, 2 December 2026: "$100 off the ambassador's own trip for every friend
+  // who books with their code and pays in full."
+  perFriendCredit: 100,
   heldSpots: false,
   signupDeadline: SPRING_BREAK_LAST_CLOSE,
   signupDeadlineLabel: labelFor(SPRING_BREAK_LAST_CLOSE),

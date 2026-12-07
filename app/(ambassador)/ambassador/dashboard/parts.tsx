@@ -291,7 +291,10 @@ export function Agreement({ program, error }: { program: AmbassadorProgram; erro
 
 export function NotAmbassador({ email }: { email: string | null }) {
   return (
-    <main className="shell-narrow py-16 md:py-24">
+    // The portal's front door is spring break's, so it wears the Beach Club's
+    // orange accents (2 December 2026), and the shell around it follows
+    // (.scheme-beach-club).
+    <main className="scheme-beach-club scheme-paint shell-narrow py-16 md:py-24">
       <h1 className="t-title text-[--text]">{COPY.notAmbassadorTitle}</h1>
       <p className="t-lede mt-5">{COPY.notAmbassadorBody}</p>
       {email && (

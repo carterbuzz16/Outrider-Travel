@@ -94,3 +94,16 @@ export function holdSpotLine(payments: number, fullAmount: number): string {
   const klarna = fullAmount <= KLARNA_PAY_IN_4_MAX ? "in 4" : "over time";
   return `$${DEPOSIT_AMOUNT} holds your spot. ${rest}, or pay it off ${klarna} with Klarna.`;
 }
+
+/**
+ * holdSpotLine's place beside the price when a no-deposit code is applied
+ * (lib/deposit-waiver.ts): nothing down, and the whole price is the balance.
+ */
+export function noDepositLine(code: string, payments: number, fullAmount: number): string {
+  const rest =
+    payments > 1
+      ? `The price is split into ${payments === 2 ? "two" : payments} payments before the trip`
+      : "The price comes off in one payment before the trip";
+  const klarna = fullAmount <= KLARNA_PAY_IN_4_MAX ? "in 4" : "over time";
+  return `No deposit with ${code}. ${rest}, or pay it off ${klarna} with Klarna.`;
+}

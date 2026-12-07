@@ -14,8 +14,8 @@ const DECEMBER = "2026-12-14";
 const JANUARY = "2027-01-04";
 const NOV_14_NOON_CENTRAL = Date.parse("2026-11-14T18:00:00Z");
 const NOV_15_AFTER_DEADLINE = Date.parse("2026-11-15T06:00:00Z");
-const DEC_4_EVENING_CENTRAL = Date.parse("2026-12-05T03:00:00Z");
-const DEC_5_AFTER = Date.parse("2026-12-05T06:00:00Z");
+const DEC_11_EVENING_CENTRAL = Date.parse("2026-12-12T03:00:00Z");
+const DEC_12_AFTER = Date.parse("2026-12-12T06:00:00Z");
 const MARCH_8 = "2027-03-08";
 const MARCH_15 = "2027-03-15";
 // No program names this date.
@@ -52,10 +52,10 @@ test("a December friend paid after November 14 does not count", () => {
   assert.equal(v.note, "Paid after the deadline");
 });
 
-test("a January friend counts if paid in full by the end of December 4, Central", () => {
+test("a January friend counts if paid in full by the end of December 11, Central (moved from December 4 with the close)", () => {
   assert.equal(classifyFriend(facts({ tripStart: JANUARY, paidInFullMs: NOV_15_AFTER_DEADLINE }), TELLURIDE_2026).counts, true);
-  assert.equal(classifyFriend(facts({ tripStart: JANUARY, paidInFullMs: DEC_4_EVENING_CENTRAL }), TELLURIDE_2026).counts, true);
-  assert.equal(classifyFriend(facts({ tripStart: JANUARY, paidInFullMs: DEC_5_AFTER }), TELLURIDE_2026).counts, false);
+  assert.equal(classifyFriend(facts({ tripStart: JANUARY, paidInFullMs: DEC_11_EVENING_CENTRAL }), TELLURIDE_2026).counts, true);
+  assert.equal(classifyFriend(facts({ tripStart: JANUARY, paidInFullMs: DEC_12_AFTER }), TELLURIDE_2026).counts, false);
 });
 
 test("an unknown departure falls back to the signup deadline", () => {
@@ -111,7 +111,7 @@ test("a spring break friend counts by their own week's booking close, each week 
 
 test("Telluride's deadlines did not move when spring break arrived", () => {
   assert.equal(countByFor(TELLURIDE_2026, DECEMBER).toISOString(), "2026-11-15T05:59:59.000Z");
-  assert.equal(countByFor(TELLURIDE_2026, JANUARY).toISOString(), "2026-12-05T05:59:59.000Z");
+  assert.equal(countByFor(TELLURIDE_2026, JANUARY).toISOString(), "2026-12-12T05:59:59.000Z");
   assert.equal(countByFor(TELLURIDE_2026, UNKNOWN_DEPARTURE).toISOString(), "2026-11-15T05:59:59.000Z");
   assert.equal(TELLURIDE_2026.goal, 5);
   assert.equal(TELLURIDE_2026.perFriendCredit, 100);
@@ -128,7 +128,7 @@ test("the tally adds a friend under their own program only, and Telluride's tota
   const telluride = [
     row({ tripStart: DECEMBER }),
     row({ tripStart: DECEMBER }),
-    row({ tripStart: JANUARY, paidInFullMs: DEC_4_EVENING_CENTRAL }),
+    row({ tripStart: JANUARY, paidInFullMs: DEC_11_EVENING_CENTRAL }),
     row({ tripStart: JANUARY, status: "deposit_paid", paidInFullMs: null }),
     row({ tripStart: DECEMBER, paidInFullMs: NOV_15_AFTER_DEADLINE }),
   ];

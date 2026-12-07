@@ -3,10 +3,14 @@ import { requiresAuth, updateSession } from "@/lib/supabase/middleware";
 import {
   REFERRAL_COOKIE,
   REFERRAL_COOKIE_OPTIONS,
+  REFERRAL_NAME_COOKIE,
+  REFERRAL_NAME_COOKIE_OPTIONS,
   isLiveAmbassadorCode,
   isLiveAttributionCode,
+  isSpringBreakPath,
   creditsAnyAmbassadorCode,
   normalizeReferralCode,
+  referralFirstName,
 } from "@/lib/referral-cookie";
 import { ipFromHeaders } from "@/lib/ip";
 
@@ -74,8 +78,15 @@ const REF_WINDOW_SECONDS = 10 * 60;
  * (creditsAnyAmbassadorCode): none of them takes a discount, so there a
  * money-off ambassador code (the $400 ones) is a credit like any other, and
  * its link has to count. Elsewhere only a $0 code sets the cookie, as before.
+ *
+ * With the code comes the ambassador's first name (referralFirstName), for the
+ * "Invited by" line on /spring-break, and nothing else of theirs.
  */
-async function liveReferral(raw: string | null, ip: string, anyAmount: boolean): Promise<string | null> {
+async function liveReferral(
+  raw: string | null,
+  ip: string,
+  anyAmount: boolean,
+): Promise<{ code: string; firstName: string | null } | null> {
   const code = normalizeReferralCode(raw);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -94,14 +105,16 @@ async function liveReferral(raw: string | null, ip: string, anyAmount: boolean):
         .then(async (r) => (r.ok ? (await r.json()) !== false : true))
         .catch(() => true),
       fetch(
-        `${url}/rest/v1/discount_codes?select=amount,percent_off,active,expires_at,ambassadors!inner(code)&code=eq.${code}`,
+        `${url}/rest/v1/discount_codes?select=amount,percent_off,active,expires_at,ambassadors!inner(code,name)&code=eq.${code}`,
         { headers, cache: "no-store", signal },
       ),
     ]);
     if (!allowed || !res.ok) return null;
-    const rows = (await res.json()) as Parameters<typeof isLiveAttributionCode>[0][];
+    const rows = (await res.json()) as (Parameters<typeof isLiveAttributionCode>[0] & {
+      ambassadors?: { name?: string | null } | null;
+    })[];
     const live = anyAmount ? isLiveAmbassadorCode : isLiveAttributionCode;
-    return rows[0] && live(rows[0]) ? code : null;
+    return rows[0] && live(rows[0]) ? { code, firstName: referralFirstName(rows[0].ambassadors?.name) } : null;
   } catch {
     return null;
   }
@@ -116,10 +129,20 @@ export async function middleware(request: NextRequest) {
     ref === null
       ? null
       : await liveReferral(ref, ipFromHeaders(request.headers), creditsAnyAmbassadorCode(request.nextUrl.pathname));
-  if (referral) request.cookies.set(REFERRAL_COOKIE, referral);
+  if (referral) request.cookies.set(REFERRAL_COOKIE, referral.code);
 
   const response = await route(request);
-  if (referral) response.cookies.set(REFERRAL_COOKIE, referral, REFERRAL_COOKIE_OPTIONS);
+  if (referral) {
+    response.cookies.set(REFERRAL_COOKIE, referral.code, REFERRAL_COOKIE_OPTIONS);
+    // "Invited by" is for arriving on /spring-break from the link, once
+    // (lib/referral-cookie.ts). Anywhere else, or with no name, any earlier one
+    // goes, so it can never name an ambassador who isn't the latest.
+    if (referral.firstName && isSpringBreakPath(request.nextUrl.pathname)) {
+      response.cookies.set(REFERRAL_NAME_COOKIE, referral.firstName, REFERRAL_NAME_COOKIE_OPTIONS);
+    } else {
+      response.cookies.delete(REFERRAL_NAME_COOKIE);
+    }
+  }
   return response;
 }
 

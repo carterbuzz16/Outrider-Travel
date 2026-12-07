@@ -159,6 +159,7 @@ export default function CheckoutForm({
   acceptTerms = false,
   cardOnly = false,
   tripTerms,
+  mode = "payment",
 }: {
   clientSecret: string;
   bookingId: string;
@@ -178,6 +179,12 @@ export default function CheckoutForm({
   cardOnly?: boolean;
   /** A trip's own terms, agreed to in the one box (components/AuthorizeCharge.tsx). */
   tripTerms?: TripTerms;
+  /**
+   * "setup" for a booking with no deposit (lib/deposit-waiver.ts): clientSecret
+   * is a SetupIntent's, the card is saved and nothing is charged, and the box
+   * authorizes only the later charges.
+   */
+  mode?: "payment" | "setup";
 }) {
   // Computed once per mount. The result never reaches the DOM this component
   // renders, only Stripe's iframe, so the server/client difference is not a
@@ -195,6 +202,7 @@ export default function CheckoutForm({
         returnPath={returnPath ?? `/bookings/${bookingId}/confirmation`}
         cardOnly={cardOnly}
         tripTerms={tripTerms}
+        mode={mode}
       />
     </Elements>
   );
@@ -209,6 +217,7 @@ function PaymentForm({
   returnPath,
   cardOnly,
   tripTerms,
+  mode,
 }: {
   bookingId: string;
   acceptTerms: boolean;
@@ -218,6 +227,7 @@ function PaymentForm({
   returnPath: string;
   cardOnly: boolean;
   tripTerms?: TripTerms;
+  mode: "payment" | "setup";
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -282,6 +292,30 @@ function PaymentForm({
       }
     }
 
+    // No deposit: the card is saved, not charged. A bank's check returns by
+    // redirect to the same page, which settles it (lib/stripe-sync.ts).
+    if (mode === "setup") {
+      const { error: setupError, setupIntent } = await stripe.confirmSetup({
+        elements,
+        confirmParams: { return_url: `${window.location.origin}${returnPath}` },
+        redirect: "if_required",
+      });
+      if (setupError) {
+        setError(setupError.message ?? "We couldn't save that card.");
+        setSubmitting(false);
+        inFlight.current = false;
+        return;
+      }
+      if (setupIntent?.status === "succeeded" || setupIntent?.status === "processing") {
+        router.push(returnPath);
+      } else {
+        setSubmitting(false);
+        inFlight.current = false;
+        setError("Your card wasn't saved. Please try again.");
+      }
+      return;
+    }
+
     const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
       elements,
       confirmParams: {
@@ -343,12 +377,13 @@ function PaymentForm({
           scheduled={scheduledCharges}
           withTerms={acceptTerms}
           tripTerms={tripTerms}
+          noDeposit={mode === "setup"}
         />
       </div>
 
       {error && (
         <div className="mt-6">
-          <Alert tone="error" title="That payment didn't go through">
+          <Alert tone="error" title={mode === "setup" ? "That card wasn't saved" : "That payment didn't go through"}>
             {error}
             {released && (
               <>
@@ -377,7 +412,7 @@ function PaymentForm({
         </Button>
         {!authorized && !submitting && (
           <p className="mt-3 text-center font-body text-body-s text-[--text-secondary]">
-            Tick the box above to pay.
+            {mode === "setup" ? "Tick the box above to continue." : "Tick the box above to pay."}
           </p>
         )}
         <p className="mt-4 text-center font-body text-body-s text-[--text-secondary]">

@@ -31,9 +31,10 @@ test("the program says what Carter decided and leaves the rest out", () => {
   assert.equal(SPRING_BREAK_2027.releasedKeepAccess, true);
   assert.equal(SPRING_BREAK_2027.agreement.version, "spring-break-2027.1");
   assert.equal(SPRING_BREAK_2027.agreement.slug, TELLURIDE_2026.agreement.slug);
-  // Not decided, so nothing is promised.
-  assert.equal(SPRING_BREAK_2027.perFriendCredit, 0);
-  assert.equal(friendCredit(SPRING_BREAK_2027, 9), 0);
+  // Carter, 2 December 2026: $100 off their own trip per friend paid in full; at 10 it is free.
+  assert.equal(SPRING_BREAK_2027.perFriendCredit, 100);
+  assert.equal(friendCredit(SPRING_BREAK_2027, 9), 900);
+  assert.equal(friendCredit(SPRING_BREAK_2027, 10), 0);
   assert.equal(SPRING_BREAK_2027.heldSpots, false);
   assert.equal(SPRING_BREAK_2027.freeTrip.picksWeek, false);
 });
@@ -59,8 +60,8 @@ test("the agreement carries no date, credit or held spot it could later have to 
 
 test("the portal opens on Telluride while it sells, then spring break", () => {
   assert.equal(defaultPortalProgram(new Date("2026-11-03T12:00:00Z")).id, TELLURIDE_2026.id);
-  assert.equal(defaultPortalProgram(new Date("2026-12-05T05:59:00Z")).id, TELLURIDE_2026.id);
-  assert.equal(defaultPortalProgram(new Date("2026-12-05T06:00:00Z")).id, SPRING_BREAK_2027.id);
+  assert.equal(defaultPortalProgram(new Date("2026-12-12T05:59:00Z")).id, TELLURIDE_2026.id);
+  assert.equal(defaultPortalProgram(new Date("2026-12-12T06:00:00Z")).id, SPRING_BREAK_2027.id);
 });
 
 test("what is still selling, for the public page, drops Telluride after it closes", () => {
@@ -68,10 +69,10 @@ test("what is still selling, for the public page, drops Telluride after it close
   assert.deepEqual(ids("2026-11-03T12:00:00Z"), [TELLURIDE_2026.id, SPRING_BREAK_2027.id]);
   // December is closed and January is not: Telluride still sells.
   assert.deepEqual(ids("2026-11-20T12:00:00Z"), [TELLURIDE_2026.id, SPRING_BREAK_2027.id]);
-  assert.deepEqual(ids("2026-12-06T12:00:00Z"), [SPRING_BREAK_2027.id]);
+  assert.deepEqual(ids("2026-12-13T12:00:00Z"), [SPRING_BREAK_2027.id]);
   assert.deepEqual(ids("2027-03-01T12:00:00Z"), []);
   assert.equal(programClosed(TELLURIDE_2026, new Date("2026-11-20T12:00:00Z")), false);
-  assert.equal(programClosed(TELLURIDE_2026, new Date("2026-12-06T12:00:00Z")), true);
+  assert.equal(programClosed(TELLURIDE_2026, new Date("2026-12-13T12:00:00Z")), true);
 });
 
 test("/ambassador states one goal for every kind of trip, the one spring break counts with, and no reward for 'every friend'", () => {
@@ -147,7 +148,7 @@ test("every program has its own agreement version, and its own scripts", () => {
 
 test("a code that outlives Telluride credits spring break, and Telluride still refuses by its own close", () => {
   const code = { amount: 0, percent_off: null, active: true, expires_at: LAST_BOOKING_CLOSE.toISOString() };
-  const afterTelluride = new Date("2026-12-06T12:00:00Z");
+  const afterTelluride = new Date("2026-12-13T12:00:00Z");
   assert.equal(isLiveAttributionCode(code, afterTelluride), true);
   // createBooking asks this of the departure, whatever the code.
   assert.equal(departureClosed("2026-12-14", afterTelluride), true);

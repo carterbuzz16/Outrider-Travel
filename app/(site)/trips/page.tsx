@@ -29,17 +29,47 @@ export const revalidate = 300;
  * trips. Once a departure is published it becomes a card like any other, and
  * this replaces itself.
  */
-const LINES: { line: TripLine; scheme: string; intro: string }[] = [
-  { line: SKI, scheme: "scheme-light", intro: "Four nights, ski-in, ski-out at The Peaks." },
+type CardImage = { src: string; alt: string };
+
+/*
+ * `photos` stand in for a departure published without images of its own, in
+ * order, so two weeks side by side never show the same picture (Carter, 2
+ * December 2026: the spring break weeks had no picture, because both were
+ * published with an empty images list). A departure's own first image always
+ * wins; add one in /admin/trips to replace these.
+ */
+const LINES: { line: TripLine; scheme: string; intro: string; photos: CardImage[] }[] = [
+  {
+    line: SKI,
+    scheme: "scheme-light",
+    intro: "Four nights, ski-in, ski-out at The Peaks.",
+    photos: [
+      {
+        src: "/images/home/alpenglow-peaks.jpg",
+        alt: "Sunset light turning the snowy San Juan peaks orange and pink above shadowed slopes.",
+      },
+    ],
+  },
   {
     line: SPRING_BREAK_LINE,
     // Stone rather than a rule, so the two lines read apart (no hairlines).
     scheme: "scheme-stone",
     intro: "Four nights, all-inclusive at Zemi Miches, an hour and a half up the coast.",
+    // The resort's own photographs, as everywhere on spring break.
+    photos: [
+      {
+        src: "/images/spring/zemi-aerial.jpg",
+        alt: "Zemi Miches from above: the pools and palm trees running down to a sandy beach, with a calm bay and green mountains behind.",
+      },
+      {
+        src: "/images/spring/zemi-dusk.jpg",
+        alt: "Zemi Miches from above at dusk: the lit pools and a big shade tree, the beach and palms, and a quiet bay with mountains behind.",
+      },
+    ],
   },
 ];
 
-function toCard(trip: PublicTrip): Trip {
+function toCard(trip: PublicTrip, fallback: CardImage | undefined): Trip {
   return {
     name: trip.name,
     destination: trip.destination,
@@ -53,7 +83,7 @@ function toCard(trip: PublicTrip): Trip {
     price: TRIP_DETAILS_OPEN ? `From ${formatPrice(trip.priceFrom)}` : undefined,
     summary: trip.description ?? `${nightCount(trip.startDate, trip.endDate)} nights, everything arranged.`,
     status: trip.status,
-    image: trip.images[0] ? { src: trip.images[0], alt: `${trip.name}, ${trip.destination}` } : undefined,
+    image: trip.images[0] ? { src: trip.images[0], alt: `${trip.name}, ${trip.destination}` } : fallback,
     // Every Telluride departure is the one /telluride page, every spring break
     // one /spring-break.
     href: tripPath(trip),
@@ -86,7 +116,7 @@ export default async function TripsPage() {
         </div>
       </header>
 
-      {LINES.map(({ line, scheme, intro }, group) => {
+      {LINES.map(({ line, scheme, intro, photos }, group) => {
         const departures = tripsOnLine(trips, line);
         const headingId = `line-${line.id}`;
         return (
@@ -119,10 +149,10 @@ export default async function TripsPage() {
                     // so it renders plainly rather than sitting at opacity 0 until
                     // hydration.
                     group === 0 && i === 0 ? (
-                      <TripCard key={trip.id} trip={toCard(trip)} className="h-full" />
+                      <TripCard key={trip.id} trip={toCard(trip, photos[i % photos.length])} className="h-full" />
                     ) : (
                       <Reveal key={trip.id} delay={i * 80}>
-                        <TripCard trip={toCard(trip)} className="h-full" />
+                        <TripCard trip={toCard(trip, photos[i % photos.length])} className="h-full" />
                       </Reveal>
                     ),
                   )}
