@@ -22,7 +22,7 @@ type Admin = SupabaseClient<Database>;
  *
  * How it reaches checkout: the email's link, /bookings/new?line=spring-break&code=NODEPOSIT,
  * and after that the page carries it as ?waiver= and posts it in its own hidden
- * field, deposit_code. Spring break has no discount box, so a traveler who
+ * field, deposit_code. Spring break had no discount box then, so a traveler who
  * types it under "Ambassador code" has it moved here, as an ambassador's code
  * typed into the discount box is moved to Referred by. createBooking accepts
  * it from any of the three.

@@ -50,8 +50,9 @@ export async function lookupReferral(admin: Admin, raw: unknown): Promise<Referr
 }
 
 /**
- * The same box's lookup on spring break, which takes no discounts (Carter, 10
- * November 2026: "make sure it's just a tracking thing on spring break"). There
+ * The same box's lookup on spring break, where ambassadors' codes take nothing
+ * off (Carter, 10 November 2026: "make sure it's just a tracking thing on
+ * spring break"; its one discount is a code made for its weeks, such as ATO). There
  * every ambassador's code is a credit and takes nothing off, the twenty set to
  * $400 off for Telluride included, so this answers for any live code an
  * ambassador holds, as well as everything lookupReferral answers for. `free` is

@@ -9,6 +9,7 @@ import {
   claimDiscountCode,
   confirmFreeBookingRow,
   discountCodeAmount,
+  discountCodeIsForTrip,
   dropDiscountCode,
   normalizeDiscountCode,
 } from "@/lib/discount-codes";
@@ -259,13 +260,13 @@ export async function createBooking(formData: FormData) {
    * claiming a link it never had; the box keeps a code typed by someone who
    * once followed the same link from being called a link.
    *
-   * Spring break takes no discounts (Carter, 10 November 2026: "make sure it's
-   * just a tracking thing on spring break"). There an ambassador's code in
-   * either box is the credit and takes nothing off, the twenty set to $400 off
-   * for Telluride included (lookupAmbassadorCode), and anything left in the
-   * discount box is set aside. The page shows no discount box on spring break,
-   * so only an old form or a hand-made link could post one. Telluride's codes
-   * work exactly as they always have.
+   * Spring break was "just a tracking thing" (Carter, 10 November 2026), and
+   * still is for every ambassador: their code in either box is the credit and
+   * takes nothing off, the twenty set to $400 off for Telluride included
+   * (lookupAmbassadorCode). The one discount it takes is a code made for its
+   * weeks (ATO, 9 December 2026: trip_ids, discountCodeIsForTrip); any other
+   * code in its discount box is refused below, as an unknown one is on
+   * Telluride. Telluride's codes work exactly as they always have.
    */
   const springBreak = lineForDestination(tier.trips.destination).id === "spring-break";
   let discountCode = postedCode;
@@ -274,7 +275,8 @@ export async function createBooking(formData: FormData) {
   /*
    * The no-deposit code (lib/deposit-waiver.ts) goes in a field of its own,
    * but a link's ?code= posts it in the discount box, and on spring break,
-   * which has no discount box, it may be typed under Ambassador code. Either
+   * which had no discount box when it ran, it may be typed under Ambassador
+   * code. Either
    * way it is moved out to the waiver before the boxes are read as a discount
    * or a credit, and it is never either.
    */
@@ -308,7 +310,6 @@ export async function createBooking(formData: FormData) {
     referralCode = referralCode ?? discountCode;
     discountCode = null;
   }
-  if (springBreak) discountCode = null;
   const referral = referralCode ? await lookupReferralFor(admin, referralCode, springBreak) : null;
   if (referralCode && !referral) {
     checkoutError("referral_invalid", { ...back, referralCode: "" });
@@ -340,9 +341,10 @@ export async function createBooking(formData: FormData) {
       checkoutError("rate_limited", noCode);
     }
     // For this package: a code can be for one package only, or take a share
-    // of its price (lib/discount-codes.ts).
+    // of its price (lib/discount-codes.ts). On spring break, only a code made
+    // for this week.
     const amount = await discountCodeAmount(admin, discountCode, user.id, tier.id);
-    if (amount === null) {
+    if (amount === null || (springBreak && !(await discountCodeIsForTrip(admin, discountCode, tier.trip_id)))) {
       checkoutError("discount_code_invalid", noCode);
     }
     discount = amount;

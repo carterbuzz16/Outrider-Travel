@@ -147,11 +147,13 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   capacity in `/admin/trips` (20 at opening), and a full week reads "Week full —
   join the waitlist". Anything new on checkout stays spring break only unless Carter
   says Telluride too: he wants Telluride's pricing, codes and flow untouched.
-- **Spring break takes no discounts** (Carter, 10 Nov 2026: "just a tracking thing on
-  spring break"). Its checkout has no discount box, and every ambassador code, the $400
-  ones included, only credits the ambassador there (`lookupReferralFor` in
-  `lib/referral.ts`; `/spring-break?ref=` links via `isSpringBreakPath`). Offering a
-  spring break discount later is a code change, not just a new row in `discount_codes`.
+- **Spring break takes only codes made for it** (Carter, 10 Nov 2026: "just a tracking
+  thing on spring break"; ATO, 9 Dec 2026). Every ambassador code, the $400 ones
+  included, only credits the ambassador there (`lookupReferralFor` in `lib/referral.ts`;
+  `/spring-break?ref=` links via `isSpringBreakPath`). Its discount box takes a code only
+  when the row's `trip_ids` lists the week (`discountCodeIsForTrip`), so CHPTR and every
+  other code with no `trip_ids` still takes nothing off. A new spring break discount is a
+  `discount_codes` row with `trip_ids` set to both weeks (see ATO in `lib/discount-codes.ts`).
 - **Ambassadors on spring break** (Carter, 2 Dec 2026): no agreement, nothing to join.
   Each ambassador's share link is `/sb/CODE` (`app/sb/[code]/route.ts`): it sets the
   same 30-day `outrider_ref` cookie as `?ref=`, plus `outrider_ref_by` (first name only,

@@ -68,6 +68,18 @@ type Admin = SupabaseClient<Database>;
  * tier_name matches the package on every trip. For one trip's package only,
  * set tier_id to that tier's row as well (code_tier_id migration), as
  * CECECOMPAU is for December's Four to a Room.
+ *
+ * trip_ids holds a code to the trips it lists (deposit_waiver_codes
+ * migration): discount_code_value answers null anywhere else, so pricing and
+ * claiming both refuse it there. Spring break takes a discount only from a
+ * code made this way for its weeks (discountCodeIsForTrip), so a code with no
+ * trip_ids, every Telluride chapter code among them, takes nothing off there.
+ * ATO, $100 off either spring break week (Carter, 9 December 2026):
+ *
+ *   insert into discount_codes (code, amount, max_uses, trip_ids, note)
+ *   values ('ATO', 100, 1000,
+ *           array['7456345a-5b8b-4676-9c0e-8dec9271b9df', '013f4ffb-d75f-4d82-825f-778dda07fa0f']::uuid[],
+ *           'ATO: $100 off spring break, both weeks, shared');
  */
 
 /**
@@ -105,6 +117,27 @@ export async function discountCodeAmount(
     return null;
   }
   return data === null || data === undefined ? null : Number(data);
+}
+
+/**
+ * Whether `code` was made for this trip: a discount whose trip_ids lists it.
+ * Spring break takes a discount only from such a code (ATO, 9 December 2026);
+ * everything else stays as it has been there since 10 November, "just a
+ * tracking thing". Not whether the code is live: discountCodeAmount and the
+ * claim decide that. A failed read is false, which leaves spring break with no
+ * discounts, as before.
+ */
+export async function discountCodeIsForTrip(admin: Admin, code: string, tripId: string): Promise<boolean> {
+  const { data, error } = await admin
+    .from("discount_codes")
+    .select("trip_ids, waives_deposit")
+    .eq("code", code)
+    .maybeSingle();
+  if (error) {
+    console.error(`discountCodeIsForTrip(${code}): ${error.code} ${error.message}`);
+    return false;
+  }
+  return Boolean(data && !data.waives_deposit && data.trip_ids?.includes(tripId));
 }
 
 export type DiscountClaim = { ok: true; amount: number } | { ok: false; reason: "used" | "invalid" };

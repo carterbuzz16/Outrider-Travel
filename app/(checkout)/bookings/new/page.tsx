@@ -15,7 +15,7 @@ import {
   payInFullSaving,
 } from "@/lib/deposit";
 import { WAIVER_REFUSED, depositWaiverStatus, isDepositWaiverCode } from "@/lib/deposit-waiver";
-import { discountCodeAmount, normalizeDiscountCode } from "@/lib/discount-codes";
+import { discountCodeAmount, discountCodeIsForTrip, normalizeDiscountCode } from "@/lib/discount-codes";
 import { lookupReferral, lookupReferralFor, referralCodeFromCookie, type Referral } from "@/lib/referral";
 import { closeLabel, signupsClosed, SIGNUPS_CLOSED_LABEL } from "@/lib/signup-deadline";
 import { lineById, lineForDestination } from "@/lib/trip-lines";
@@ -186,11 +186,13 @@ export default async function NewBookingPage(props: {
   const lineGroups = departuresByLine(trips);
   const severalLines = lineGroups.length > 1;
 
-  // Spring break takes no discounts (Carter, 10 November 2026: "make sure it's
-  // just a tracking thing on spring break"). Its page shows no discount box and
-  // nothing comes off its prices; an ambassador's code there, whatever it takes
-  // off on Telluride, is only the credit (lookupReferralFor), and createBooking
-  // decides it the same way. Telluride's codes are untouched.
+  // Spring break takes a discount only from a code made for its weeks, one
+  // whose trip_ids lists this week (ATO, Carter, 9 December 2026). Everything
+  // else is as it has been since 10 November ("make sure it's just a tracking
+  // thing on spring break"): an ambassador's code there, whatever it takes off
+  // on Telluride, is only the credit (lookupReferralFor), and a Telluride
+  // chapter code such as CHPTR takes nothing off. createBooking decides it the
+  // same way. Telluride's codes are untouched.
   const springBreak = (trip ? lineForDestination(trip.destination) : wantedLine)?.id === "spring-break";
 
   // What the code takes off each package of this trip, since a code can be for
@@ -199,7 +201,12 @@ export default async function NewBookingPage(props: {
   // The user id matters for someone with an abandoned checkout of their own
   // (see discount_code_uses), and for a code they may use only once.
   let discount: Discount | null = null;
-  if (trip && discountCode && codeChecked && !springBreak) {
+  if (
+    trip &&
+    discountCode &&
+    codeChecked &&
+    (!springBreak || (await discountCodeIsForTrip(createAdminClient(), discountCode, trip.id)))
+  ) {
     const admin = createAdminClient();
     const amounts: Record<string, number> = {};
     await Promise.all(
@@ -210,8 +217,6 @@ export default async function NewBookingPage(props: {
     );
     if (Object.keys(amounts).length > 0) discount = { code: discountCode, amounts };
   }
-  // On spring break there is no discount box to show a "didn't work" line in.
-  const discountRejected = Boolean(linkCode) && discount === null && !springBreak;
 
   /*
    * Referred by (lib/referral.ts): the ambassador this booking will be
@@ -261,6 +266,9 @@ export default async function NewBookingPage(props: {
   // On spring break a money-off ambassador code in ?code= moves over as well,
   // since there it is only the credit; elsewhere only a $0 one does (above).
   const moved = springBreak && linkCode ? await lookupReferralFor(admin, linkCode, true) : movedReferral;
+  // A ?code= that comes off nothing says so in the discount box, unless it is
+  // an ambassador's code that went over to the ambassador box instead.
+  const discountRejected = Boolean(linkCode) && discount === null && !(springBreak && moved);
   if (typedReferral) {
     const found = await lookupReferralFor(admin, typedReferral, springBreak);
     if (found) referral = { code: found.code, name: found.name, from: "typed" };
@@ -624,10 +632,9 @@ function Packages({
       // Spring break's deposit is refundable until the week is confirmed, so its
       // own term replaces "Deposits are non-refundable." (lib/spring-break-terms.ts).
       depositTerm={lineForDestination(trip.destination).assumptionOfRisk ? null : SPRING_BREAK_TERMS.paragraphs[0]}
-      // Spring break's code boxes sit open, under their own labels (BookingForm),
-      // and it has no discount box: spring break takes no discounts.
+      // Spring break's code boxes sit open, under their own labels (BookingForm).
+      // Its discount box takes only codes made for its weeks, such as ATO.
       codesOpen={lineForDestination(trip.destination).id === "spring-break"}
-      discountBox={lineForDestination(trip.destination).id !== "spring-break"}
       initialGroupCode={groupCode}
       discount={discount && (applied.code > 0 || attributionOnly) ? { code: discount.code, attributionOnly } : null}
       rejectedCode={rejectedCode}

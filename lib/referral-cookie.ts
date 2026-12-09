@@ -110,10 +110,10 @@ export function isLiveAttributionCode(
 
 /**
  * Whether an ambassador's code can be used now, whatever it takes off: switched
- * on, and not past its expires_at. Spring break takes no discounts (Carter, 10
- * November 2026), so there every ambassador's code only tracks, the twenty set
- * to $400 off for Telluride included. Only ever asked of a row already known to
- * be an ambassador's (the ambassadors join).
+ * on, and not past its expires_at. Spring break takes no ambassador discounts
+ * (Carter, 10 November 2026), so there every ambassador's code only tracks,
+ * the twenty set to $400 off for Telluride included. Only ever asked of a row
+ * already known to be an ambassador's (the ambassadors join).
  */
 export function isLiveAmbassadorCode(
   row: { active: boolean; expires_at: string | null },
@@ -134,7 +134,7 @@ export function isSpringBreakPath(pathname: string): boolean {
 
 /**
  * The pages where an ambassador's link is credited for any of their codes, not
- * only a $0 one: spring break, which takes no discounts (above), and the custom
+ * only a $0 one: spring break, where they take nothing off (above), and the custom
  * trip pages (1 December 2026), /plan and /ideas, where a request takes no code
  * at all and the ambassador who sent it is simply recorded on it
  * (app/(site)/plan/actions.ts). Telluride's pages are not among them, so its
