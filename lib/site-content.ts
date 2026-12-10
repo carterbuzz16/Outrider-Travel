@@ -118,25 +118,17 @@ export const HOME = {
   },
   // Both trips are four nights. Was "Four nights in Telluride".
   closing: "Four nights with your friends",
-  /*
-   * The three ways in, on the first screen (Carter, 1 December 2026, when
-   * custom trips became a real offer): "Plan Your Trip, Club Trips, Ambassadors:
-   * Become an Ambassador". Plan your trip is the main lead source, so it is the
-   * filled button. Trip ideas has its own page but is not on the home page
-   * (Carter: "not on the main page").
-   */
-  paths: [
-    { label: "Plan your trip", href: "/plan" },
-    { label: "Club trips", href: "/trips" },
-    { label: "Become an ambassador", href: "/ambassador" },
-  ],
-  // The way into the request form (/plan), one short screen since 4 December 2026.
+  // The way into the request form (/plan), one short screen since 4 December
+  // 2026, and the masthead's one button since 10 December. "Custom trips", not
+  // "Plan your trip" (Carter, 10 December 2026), to sit beside "Club trips" as
+  // the other kind of trip. Trip ideas has its own page but is not on the home
+  // page (Carter: "not on the main page").
   plan: {
-    title: "Plan your trip",
+    title: "Custom trips",
     line: "Fraternities, sororities, formals, senior trips and friend groups of four or more. Tell us who's going and we'll plan the rest.",
-    cta: "Plan your trip",
+    cta: "Plan a custom trip",
   },
-  // Over the two club columns, now that they are one of three ways in.
+  // Over the two club columns.
   clubs: {
     title: "Club trips",
     line: "Our own weeks, with a set number of spots each.",

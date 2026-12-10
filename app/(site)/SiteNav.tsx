@@ -46,7 +46,10 @@ function ctaFor(pathname: string) {
   return { label: "Reserve your spot", href: `/bookings/new?line=${line.id}` };
 }
 
-const PLAN_CTA = { label: "Plan your trip", href: "/plan" };
+// "Plan a custom trip" since 10 December 2026, the same words as Home's one
+// masthead button (HOME.plan.cta), which sits on the same first screen as this
+// one: two labels for one form read as two different things.
+const PLAN_CTA = { label: "Plan a custom trip", href: "/plan" };
 
 export default function SiteNav() {
   const pathname = usePathname();

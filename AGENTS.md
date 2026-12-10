@@ -109,11 +109,17 @@ layer only.
   the full list, and both say only what the bookings and ambassador list can back.
   Never a school's logo, seal, mascot or colors. See the note on `CAMPUSES` in
   `lib/site-content.ts`.
-- **Home is three ways in** (Carter, 1 Dec 2026): Plan your trip (the filled button,
-  the main lead source), Club trips, Become an ambassador. The campus names sit
+- **Home's masthead has one thing to click** (Carter, 10 Dec 2026): Plan a custom
+  trip, the main lead source, as one filled button under the tagline. It held three
+  ways in from 1 Dec (custom trips, club trips, ambassadors), and every version
+  failed: three boxed buttons "overbearing", small links "hard to find", big ones
+  "jumbled and full", and then "not one clear thing to click on". Club trips and
+  ambassadors are in the nav, and the club trips sit just below. Custom trips was
+  called "Plan your trip" on Home until 10 Dec. The campus names sit
   straight under the masthead and show on the first screen ("so that people can
   create credibility right off the bat"). Trip ideas has its own page and stays off
-  Home. The nav's button is Plan your trip except on a trip's own page.
+  Home. The nav's button is Plan a custom trip (Plan your trip until 10 Dec), the
+  same words as Home's button, except on a trip's own page.
 - `/style` renders the whole library. It is gated in `middleware.ts`; set
   `ENABLE_STYLEGUIDE=1` to expose it on a deployed environment.
 

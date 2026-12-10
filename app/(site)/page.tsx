@@ -46,9 +46,8 @@ export const revalidate = 300;
  * became a real offer. In page order:
  *
  *   masthead    full-resolution photographs crossfading (HeroSlideshow), the
- *               one loud line on the page, what we are in one line, and the
- *               three ways in: Plan your trip, Club trips, Become an
- *               ambassador (Carter's three). Cut short of the full screen so
+ *               one loud line on the page, what we are in one line, and one
+ *               button: Plan a custom trip. Cut short of the full screen so
  *               the campus names below show on the first screen
  *   campuses    the schools, straight away, for credibility (Carter: "The
  *               campus names need to show up ASAP")
@@ -59,7 +58,7 @@ export const revalidate = 300;
  *               where, when, what's in it, from how much. Same shape on both
  *               sides, so neither reads as the extra one
  *   why         one espresso band, full width, linking to /about
- *   the close   friends on the sand, and Plan your trip
+ *   the close   friends on the sand, and Plan a custom trip
  *
  * Trip ideas has its own page (/ideas) and is deliberately not here (Carter:
  * "not on the main page").
@@ -283,23 +282,19 @@ export default async function HomePage() {
             className="max-w-[11ch] font-display text-[clamp(3rem,7.4vw,7rem)] font-extrabold uppercase leading-[0.9] tracking-display text-[--text]"
           />
           <p className="m-0 mt-6 font-body text-lede leading-snug text-[--text]">{HOME.tagline}</p>
-          {/* The three ways in (HOME.paths), as words, not buttons: small
-              capitals in one row at the foot of the photograph. Carter, 4
-              December 2026: full-width buttons were "a little overbearing", and
-              boxed ones "look like an AI website"; they are there to click if
-              you want to, with the picture and the headline doing the work.
-              Padded to a 44px tap target without looking any bigger. */}
-          <nav aria-label="Ways in" className="mt-12 flex flex-wrap gap-x-7 gap-y-1 md:mt-16 md:gap-x-9">
-            {HOME.paths.map((path) => (
-              <Link
-                key={path.href}
-                href={path.href}
-                className="t-micro -my-3 inline-flex min-h-11 items-center text-[--text] no-underline decoration-1 underline-offset-[6px] transition-colors duration-fast hover:underline focus-visible:underline"
-              >
-                {path.label}
-              </Link>
-            ))}
-          </nav>
+          {/* One thing to click (Carter, 10 December 2026). The masthead held
+              three ways in from 1 December: boxed buttons were "overbearing",
+              small word links "hard to find", big capitals "jumbled and full",
+              and big sentence case still left "not one clear thing to click
+              on". Club trips and ambassadors are both in the nav, and the club
+              trips are the section just below the campus names, so the custom
+              trip, the main lead source, is the one button here. A single
+              filled button, the paper one this scheme gives, sized to its
+              label: one is a call to act, where three in a row read as a
+              template. */}
+          <Button href={planHref({ from: "/" })} variant="primary" size="lg" className="mt-8 md:mt-10">
+            {HOME.plan.cta}
+          </Button>
         </div>
       </section>
 
@@ -431,11 +426,11 @@ export default async function HomePage() {
           />
           <div className="shell pb-14 pt-24 md:pb-20">
             <SplitHeading id="close-heading" text={HOME.closing} className="t-title max-w-[14ch] text-[--text]" />
-            {/* Plan your trip first, as at the top; a club week beside it while
+            {/* Custom trips first, as at the top; a club week beside it while
                 one is on sale. */}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button href="/plan" variant="primary" size="lg">
-                Plan your trip
+                {HOME.plan.cta}
               </Button>
               <Button href={canReserve ? "/bookings/new" : "/trips"} variant="secondary" size="lg">
                 {canReserve ? "Reserve a club trip" : "See the club trips"}
