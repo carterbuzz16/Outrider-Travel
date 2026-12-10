@@ -93,7 +93,12 @@ export default function Footer({
       <div className="shell">
         <SectionDivider variant="perforation" />
 
-        <div className="grid gap-12 py-16 md:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)] md:py-20">
+        {/* The links sit beside the name from lg, not md, and take two thirds
+            of the row. Beside it at md, three columns came to 116px at 768,
+            and bookings@outrider.travel, one 170px word that cannot wrap, ran
+            off the side of a tablet (10 December 2026). Stacked until lg they
+            have the full width; at 1024 a third of a 1:2 row is 177px. */}
+        <div className="grid gap-12 py-16 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <div className="flex flex-col gap-6">
             <Logo variant="lockup" className="w-36" />
             {/* The name, defined. It's the whole brief in one line, and it
