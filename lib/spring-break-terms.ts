@@ -19,7 +19,14 @@ export const SPRING_BREAK_TERMS = {
   /** The checkbox's own words, before the charge authorization that follows them. */
   agree: "I agree to the trip terms.",
   paragraphs: [
-    "Your $100 deposit is fully refundable if Outrider doesn't confirm your week by December 1, 2026. Once your week is confirmed, the deposit is non-refundable and applies to your trip balance.",
+    // Until 10 December 2026 (Terms 6.1.0 to 7.1.0) this opened "Your $100
+    // deposit is fully refundable if Outrider doesn't confirm your week by
+    // December 1, 2026. Once your week is confirmed, ...". Once that date had
+    // passed it promised new bookers a window already shut, so it keeps only its
+    // second sentence (Carter, 10 December 2026: "need to fix this"). A booking
+    // made before keeps the term it agreed to: its legal_acceptances row names
+    // the version.
+    "Your $100 deposit is non-refundable and applies to your trip balance.",
     "Final balance is due January 8, 2027.",
     "Each traveler is responsible for any damage to their room, resort incidentals, and late-checkout or early-departure fees. A card is required at check-in for incidentals.",
   ],

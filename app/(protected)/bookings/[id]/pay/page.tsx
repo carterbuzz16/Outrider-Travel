@@ -369,10 +369,11 @@ export default async function PayPage(props: { params: Promise<{ id: string }> }
                   note in the order rather than a warning box: it is a term of
                   the purchase, not an alarm. */}
               <p className="mt-6 border-t border-[--rule] pt-5 font-body text-body-s leading-[1.65] text-[--text-secondary]">
-                {/* Spring break's deposit is refundable until the week is confirmed
-                    (lib/spring-break-terms.ts), so it gets Carter's own sentence in
-                    place of "non-refundable". The sliding scale is the Terms' own,
-                    for both trips. */}
+                {/* Spring break gets Carter's own deposit sentence from its trip
+                    terms (lib/spring-break-terms.ts) in place of "non-refundable";
+                    until 10 December 2026 it gave the deposit back if the week was
+                    not confirmed by December 1. The sliding scale is the Terms'
+                    own, for both trips. */}
                 {waived ? (
                   // No deposit, so nothing here is a deposit to keep or refund.
                   <>

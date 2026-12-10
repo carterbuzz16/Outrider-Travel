@@ -82,6 +82,8 @@ export const PAY_IN_FULL_FROM_BY_START: Readonly<Record<string, string>> = {
  * his own trip terms (lib/spring-break-terms.ts) in place of steps 1 and 2 below:
  * a deposit is refundable if Outrider has not confirmed the week by December 1,
  * which is what covers taking deposits before Zemi's Group Agreement is signed.
+ * That date passed, and from 10 December 2026 the term says only that the
+ * deposit is non-refundable and applies to the trip balance (Terms 7.2.0).
  * Counsel's spring break waiver is still owed. While the flag was false:
  *   - its departures stay hidden from the public site even if published
  *     (lib/trips.ts), and createBooking refuses them;

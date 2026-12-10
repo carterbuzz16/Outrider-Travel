@@ -151,10 +151,19 @@ export const TERMS: LegalDocumentMeta = {
   // booking existed that day, so nobody on a payment plan is affected and no
   // re-acceptance or notice is needed. January's bookings now close at the end
   // of December 11 (lib/signup-deadline.ts), which the Terms do not state.
-  version: "7.1.0",
+  // 7.2.0: MINOR, as 3.1.0 and 7.1.0: it withdraws an offer for bookings not
+  // yet made. Spring break's first trip term (lib/spring-break-terms.ts)
+  // promised the $100 deposit back if Outrider had not confirmed the week by
+  // December 1, 2026; that date had passed, so a booking made now reads only
+  // that the deposit is non-refundable and applies to the trip balance
+  // (Carter, 10 December 2026). Spring break bookings made before keep 6.1.0
+  // to 7.1.0 and the refund term in them, so no re-acceptance or notice. The
+  // FAQ no longer calls spring break an exception to non-refundable deposits.
+  // Counsel sign-off is owed, as on the rest of the spring break text.
+  version: "7.2.0",
   status: "in-force",
-  effectiveDate: "2026-12-04",
-  lastUpdated: "2026-12-04",
+  effectiveDate: "2026-12-10",
+  lastUpdated: "2026-12-10",
   sections: [
     { id: "about", title: "Who these terms are between" },
     { id: "eligibility", title: "Eligibility and your account" },

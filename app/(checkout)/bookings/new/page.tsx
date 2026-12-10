@@ -629,8 +629,10 @@ function Packages({
       lateNote={latePaymentNote(trip.startDate)}
       contactEmail={CONTACT.email}
       packagesNote={lineForDestination(trip.destination).packagesNote}
-      // Spring break's deposit is refundable until the week is confirmed, so its
-      // own term replaces "Deposits are non-refundable." (lib/spring-break-terms.ts).
+      // Spring break says its deposit rule in Carter's own words, which link to
+      // its trip terms, in place of "Deposits are non-refundable."
+      // (lib/spring-break-terms.ts). Until 10 December 2026 they also gave the
+      // deposit back if the week was not confirmed by December 1.
       depositTerm={lineForDestination(trip.destination).assumptionOfRisk ? null : SPRING_BREAK_TERMS.paragraphs[0]}
       // Spring break's code boxes sit open, under their own labels (BookingForm).
       // Its discount box takes only codes made for its weeks, such as ATO.
