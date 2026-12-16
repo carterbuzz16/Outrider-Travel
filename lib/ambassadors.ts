@@ -112,7 +112,7 @@ export type AmbassadorBooking = {
   /** The program this booking counts under: the one that names its departure. */
   programId: string;
   packageName: string;
-  /** The discount beside the ambassador's code, if any: "CHPTR ($150)". */
+  /** The discount beside the ambassador's code, if any: "CHPTR ($100)". */
   discount: string | null;
   total: number;
   paidCents: number;

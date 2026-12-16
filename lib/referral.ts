@@ -15,7 +15,7 @@ type Admin = SupabaseClient<Database>;
 /*
  * Who referred a booking (27 October 2026). A booking can carry one
  * attribution code, an ambassador's $0 code, beside one discount code: STEIN
- * and CHPTR together take CHPTR's $150 off and still count for Steven Stein.
+ * and CHPTR together take CHPTR's $100 off and still count for Steven Stein.
  * Both are claimed onto the booking by claim_discount_code, as
  * discount_redemptions rows of kind 'attribution' and 'discount'
  * (referrals_and_ambassadors migration). The attribution's `source` says how

@@ -187,11 +187,11 @@ export default async function NewBookingPage(props: {
   const severalLines = lineGroups.length > 1;
 
   // Spring break takes a discount only from a code made for its weeks, one
-  // whose trip_ids lists this week (ATO, Carter, 9 December 2026). Everything
-  // else is as it has been since 10 November ("make sure it's just a tracking
-  // thing on spring break"): an ambassador's code there, whatever it takes off
-  // on Telluride, is only the credit (lookupReferralFor), and a Telluride
-  // chapter code such as CHPTR takes nothing off. createBooking decides it the
+  // whose trip_ids lists this week (ATO, Carter, 9 December 2026; CHPTR, 16
+  // December). Everything else is as it has been since 10 November ("make sure
+  // it's just a tracking thing on spring break"): an ambassador's code there,
+  // whatever it takes off on Telluride, is only the credit (lookupReferralFor),
+  // and a code with no trip_ids takes nothing off. createBooking decides it the
   // same way. Telluride's codes are untouched.
   const springBreak = (trip ? lineForDestination(trip.destination) : wantedLine)?.id === "spring-break";
 

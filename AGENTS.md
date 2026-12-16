@@ -157,9 +157,10 @@ text/background pair on a page should clear 4.5:1 (3:1 for large text).
   thing on spring break"; ATO, 9 Dec 2026). Every ambassador code, the $400 ones
   included, only credits the ambassador there (`lookupReferralFor` in `lib/referral.ts`;
   `/spring-break?ref=` links via `isSpringBreakPath`). Its discount box takes a code only
-  when the row's `trip_ids` lists the week (`discountCodeIsForTrip`), so CHPTR and every
-  other code with no `trip_ids` still takes nothing off. A new spring break discount is a
+  when the row's `trip_ids` lists the week (`discountCodeIsForTrip`), so every code with
+  no `trip_ids` still takes nothing off. A new spring break discount is a
   `discount_codes` row with `trip_ids` set to both weeks (see ATO in `lib/discount-codes.ts`).
+  ATO and CHPTR (16 Dec 2026, moved from $150 on Telluride) are $100 off there.
 - **Ambassadors on spring break** (Carter, 2 Dec 2026): no agreement, nothing to join.
   Each ambassador's share link is `/sb/CODE` (`app/sb/[code]/route.ts`): it sets the
   same 30-day `outrider_ref` cookie as `?ref=`, plus `outrider_ref_by` (first name only,

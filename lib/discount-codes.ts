@@ -80,6 +80,14 @@ type Admin = SupabaseClient<Database>;
  *   values ('ATO', 100, 1000,
  *           array['7456345a-5b8b-4676-9c0e-8dec9271b9df', '013f4ffb-d75f-4d82-825f-778dda07fa0f']::uuid[],
  *           'ATO: $100 off spring break, both weeks, shared');
+ *
+ * CHPTR was $150 off Telluride with no trip_ids. With Telluride closed and the
+ * code never used, it became $100 off spring break the same way (Carter, 16
+ * December 2026):
+ *
+ *   update discount_codes set amount = 100,
+ *     trip_ids = array['7456345a-5b8b-4676-9c0e-8dec9271b9df', '013f4ffb-d75f-4d82-825f-778dda07fa0f']::uuid[]
+ *   where code = 'CHPTR';
  */
 
 /**
